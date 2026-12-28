@@ -71,14 +71,71 @@ export function CategoryPageFeed({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 mb-10">
-        {localChannels.map((ch) => {
-          const isRemoving = removingChannelId === ch.channelId
+        {/* One swipeable row on mobile; edit mode and desktop wrap with the buttons. */}
+        <div
+          className={cn(
+            "contents",
+            !isEditMode &&
+              localChannels.length > 0 &&
+              "max-md:flex max-md:min-w-0 max-md:grow max-md:basis-full max-md:gap-2 max-md:overflow-x-auto max-md:-mx-4 max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none]"
+          )}
+        >
+          {localChannels.map((ch) => {
+            const isRemoving = removingChannelId === ch.channelId
 
-          if (isEditMode) {
+            if (isEditMode) {
+              return (
+                <span
+                  key={ch.channelId}
+                  className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                >
+                  {ch.channelThumbnail && (
+                    <Image
+                      src={ch.channelThumbnail}
+                      alt=""
+                      width={16}
+                      height={16}
+                      className="rounded-full"
+                    />
+                  )}
+                  {ch.channelName}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${ch.channelName}`}
+                    disabled={!!removingChannelId}
+                    onClick={() => handleRemove(ch)}
+                    className={cn(
+                      "ml-0.5 rounded-full p-0.5 transition-colors",
+                      "hover:bg-destructive/15 hover:text-destructive",
+                      "disabled:opacity-50 disabled:pointer-events-none"
+                    )}
+                  >
+                    {isRemoving ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <X className="h-3 w-3" />
+                    )}
+                  </button>
+                </span>
+              )
+            }
+
+            const isFiltering = activeChannelIds !== null
+            const isSelected =
+              !isFiltering || (activeChannelIds?.includes(ch.channelId) ?? false)
             return (
-              <span
+              <button
                 key={ch.channelId}
-                className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                type="button"
+                onClick={() => toggleChannelFilter(ch.channelId)}
+                aria-pressed={isSelected}
+                className={cn(
+                  "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-colors",
+                  isFiltering && !isSelected && "opacity-45",
+                  isFiltering &&
+                    isSelected &&
+                    "border-primary bg-primary/10 ring-1 ring-primary/25"
+                )}
               >
                 {ch.channelThumbnail && (
                   <Image
@@ -90,57 +147,10 @@ export function CategoryPageFeed({
                   />
                 )}
                 {ch.channelName}
-                <button
-                  type="button"
-                  aria-label={`Remove ${ch.channelName}`}
-                  disabled={!!removingChannelId}
-                  onClick={() => handleRemove(ch)}
-                  className={cn(
-                    "ml-0.5 rounded-full p-0.5 transition-colors",
-                    "hover:bg-destructive/15 hover:text-destructive",
-                    "disabled:opacity-50 disabled:pointer-events-none"
-                  )}
-                >
-                  {isRemoving ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <X className="h-3 w-3" />
-                  )}
-                </button>
-              </span>
+              </button>
             )
-          }
-
-          const isFiltering = activeChannelIds !== null
-          const isSelected =
-            !isFiltering || (activeChannelIds?.includes(ch.channelId) ?? false)
-          return (
-            <button
-              key={ch.channelId}
-              type="button"
-              onClick={() => toggleChannelFilter(ch.channelId)}
-              aria-pressed={isSelected}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
-                isFiltering && !isSelected && "opacity-45",
-                isFiltering &&
-                  isSelected &&
-                  "border-primary bg-primary/10 ring-1 ring-primary/25"
-              )}
-            >
-              {ch.channelThumbnail && (
-                <Image
-                  src={ch.channelThumbnail}
-                  alt=""
-                  width={16}
-                  height={16}
-                  className="rounded-full"
-                />
-              )}
-              {ch.channelName}
-            </button>
-          )
-        })}
+          })}
+        </div>
 
         {localChannels.length > 0 && (
           <button
