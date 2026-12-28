@@ -7,7 +7,6 @@ import {
   Play,
   Eye,
   ArrowRight,
-  Layers,
   Shield,
 } from "lucide-react"
 
@@ -108,7 +107,7 @@ export default async function LandingPage() {
       {/* Nav */}
       <header className="relative z-10 flex items-center justify-between px-6 py-4 md:px-10 md:py-6">
         <div className="flex items-center gap-2.5">
-          <Layers className="size-5 text-primary" />
+          <img src="/logo.svg" alt="" className="size-6" />
           <span className="font-semibold tracking-tight">YouTube Box</span>
         </div>
         <SignInForm size="default" />
@@ -246,7 +245,7 @@ export default async function LandingPage() {
       <footer className="relative z-10 mt-auto border-t border-border/60 px-6 py-6 md:px-10">
         <div className="mx-auto max-w-4xl flex items-center justify-between text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
-            <Layers className="size-3.5" />
+            <img src="/logo.svg" alt="" className="size-4" />
             <span>YouTube Box</span>
           </div>
           <p>Your subscriptions, your way.</p>

@@ -75,7 +75,8 @@ export function Sidebar({ categories, user }: { categories: SidebarCategory[]; u
   return (
     <aside className="hidden md:flex w-60 lg:w-64 shrink-0 flex-col min-h-0 self-stretch overflow-hidden border-r border-border/80 bg-sidebar text-sidebar-foreground shadow-[1px_0_0_0_oklch(0_0_0/0.04)] dark:shadow-[1px_0_0_0_oklch(1_0_0/0.06)]">
       <div className="px-4 py-5 border-b border-sidebar-border">
-        <Link href="/dashboard" className="font-semibold text-lg tracking-tight">
+        <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-lg tracking-tight">
+          <img src="/logo.svg" alt="" className="size-6" />
           YouTube Box
         </Link>
       </div>

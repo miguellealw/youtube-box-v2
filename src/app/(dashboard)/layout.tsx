@@ -27,7 +27,8 @@ export default async function DashboardLayout({
 
   const header = (
     <header className="sticky top-0 z-10 flex shrink-0 items-center border-b border-border/80 bg-background/80 px-4 py-3 backdrop-blur-md md:hidden supports-[backdrop-filter]:bg-background/70">
-      <Link href="/dashboard" className="font-semibold text-base tracking-tight">
+      <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-base tracking-tight">
+        <img src="/logo.svg" alt="" className="size-6" />
         YouTube Box
       </Link>
     </header>
