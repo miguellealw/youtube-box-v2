@@ -19,10 +19,15 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "YouTube Box",
   description: "Organize your YouTube subscriptions into custom categories",
+  appleWebApp: { title: "YouTube Box", capable: true },
 }
 
 export const viewport: Viewport = {
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f9fafd" },
+    { media: "(prefers-color-scheme: dark)", color: "#060911" },
+  ],
 }
 
 export default function RootLayout({

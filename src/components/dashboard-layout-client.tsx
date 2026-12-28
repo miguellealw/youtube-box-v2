@@ -121,7 +121,7 @@ export function DashboardLayoutClient({
           <main className="relative px-4 pt-4 pb-7 md:px-7 md:pt-7">
             {children}
           </main>
-          <div className="h-20 shrink-0 md:hidden" aria-hidden="true" />
+          <div className="h-[calc(5rem+env(safe-area-inset-bottom,0px))] shrink-0 md:hidden" aria-hidden="true" />
         </div>
       </div>
       <MobileNav />
