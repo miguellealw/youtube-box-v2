@@ -1,7 +1,6 @@
 import { auth, signIn } from "@/auth"
 import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import {
   FolderOpen,
   Play,
@@ -56,21 +55,21 @@ function SignInForm({ size = "lg" }: { size?: "default" | "lg" }) {
 const features = [
   {
     icon: FolderOpen,
-    title: "Custom Categories",
+    title: "Feeds You Design",
     description:
-      "Group your subscriptions into categories like Tech, Cooking, or Music. You decide how to organize.",
+      "Group your subscriptions into categories like Tech, Cooking, or Music, and open the one you're in the mood for.",
   },
   {
     icon: Play,
-    title: "Focused Feeds",
+    title: "No Algorithm",
     description:
-      "Open a category and see only those channels' latest videos. No algorithm, no distractions.",
+      "See videos from the channels you chose and nothing else. No recommendations pulling you somewhere new.",
   },
   {
     icon: Eye,
-    title: "Track Progress",
+    title: "Know When You're Done",
     description:
-      "Mark videos as watched so you always know where you left off. Shorts are supported too.",
+      "Save videos for later and mark them as watched. Shorts stay separate, so they don't take over your feed.",
   },
 ]
 
@@ -87,8 +86,8 @@ const steps = [
   },
   {
     number: "3",
-    title: "Watch on your terms",
-    description: "Open a category feed and watch what matters to you.",
+    title: "Watch with intention",
+    description: "Open a feed, pick what you came for, and get on with your day.",
   },
 ]
 
@@ -115,16 +114,13 @@ export default async function LandingPage() {
 
       {/* Hero */}
       <section className="relative z-10 flex flex-col items-center text-center px-6 pt-16 pb-20 md:pt-24 md:pb-28">
-        <Badge variant="secondary" className="font-medium mb-5">
-          Free &middot; Open source &middot; Privacy-first
-        </Badge>
         <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-balance max-w-2xl">
-          Your YouTube subscriptions,{" "}
-          <span className="text-primary">organized</span>
+          YouTube,{" "}
+          <span className="text-primary">without the algorithm</span>
         </h1>
         <p className="mt-5 text-muted-foreground text-lg md:text-xl leading-relaxed max-w-xl text-pretty">
-          Stop scrolling through hundreds of channels. Create categories, open
-          focused feeds, and watch what actually matters to you.
+          A cleaner, more intentional way to watch. Just the channels you chose,
+          in feeds you set up yourself, with no recommendations to fall into.
         </p>
         <div className="mt-8 flex flex-col items-center gap-3">
           <SignInForm />
@@ -179,7 +175,7 @@ export default async function LandingPage() {
       <section className="relative z-10 px-6 md:px-10 pb-20 md:pb-28">
         <div className="mx-auto max-w-4xl">
           <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-center mb-10">
-            Everything you need to take control
+            A calmer way to watch
           </h2>
           <div className="grid gap-6 md:grid-cols-3">
             {features.map((f) => (
@@ -231,7 +227,7 @@ export default async function LandingPage() {
       <section className="relative z-10 px-6 md:px-10 pb-24 md:pb-32">
         <div className="mx-auto max-w-md text-center space-y-5">
           <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
-            Ready to organize?
+            Ready to watch on purpose?
           </h2>
           <p className="text-muted-foreground text-sm">
             Sign in with your Google account to get started. It only takes a few
@@ -248,7 +244,7 @@ export default async function LandingPage() {
             <img src="/logo.svg" alt="" className="size-4" />
             <span>YouTube Box</span>
           </div>
-          <p>Your subscriptions, your way.</p>
+          <p>You choose what you watch.</p>
         </div>
       </footer>
     </main>

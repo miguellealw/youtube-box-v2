@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "YouTube Box",
     short_name: "YouTube Box",
-    description: "Organize your YouTube subscriptions into custom categories",
+    description: "Watch YouTube with intention: your subscriptions in feeds you design, without the algorithm",
     id: "/",
     start_url: "/dashboard",
     display: "standalone",

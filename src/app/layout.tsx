@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "YouTube Box",
-  description: "Organize your YouTube subscriptions into custom categories",
+  description: "Watch YouTube with intention: your subscriptions in feeds you design, without the algorithm",
   appleWebApp: { title: "YouTube Box", capable: true },
 }
 
