@@ -1,12 +1,15 @@
 import { Suspense } from "react"
-import { ExternalLink, LogOut } from "lucide-react"
+import Link from "next/link"
+import { ChevronRight, ExternalLink, LogOut } from "lucide-react"
 import { auth } from "@/auth"
 import { reconnectGoogleAction, signOutAction } from "@/actions/auth"
+import { ShowArchivedSwitch } from "@/components/show-archived-switch"
 import { ThemeSelect } from "@/components/theme-select"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cached, CACHE_KEYS, CACHE_TTL } from "@/lib/cache"
+import { getShowArchived } from "@/lib/settings"
 import { getAccessToken, ReauthRequiredError } from "@/lib/tokens"
 import { fetchMyChannel, type MyChannel } from "@/lib/youtube"
 
@@ -70,6 +73,7 @@ async function YouTubeChannel({ userId }: { userId: string }) {
 export default async function SettingsPage() {
   const session = await auth()
   const user = session!.user!
+  const showArchived = await getShowArchived(user.id!)
 
   return (
     <div className="space-y-6 max-w-3xl w-full">
@@ -108,6 +112,30 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <ThemeSelect />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Saved for later</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ShowArchivedSwitch checked={showArchived} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Categories</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Link href="/categories" className="flex items-center justify-between gap-4">
+            <span className="min-w-0">
+              <span className="block font-medium">Manage categories</span>
+              <span className="block text-muted-foreground">Create, edit, and delete categories.</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+          </Link>
         </CardContent>
       </Card>
 

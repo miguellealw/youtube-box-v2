@@ -8,6 +8,7 @@ import { SavedList, type SavedItem, type SavedTab } from "@/components/saved-lis
 import { buttonVariants } from "@/components/ui/button"
 import { lookUpThumbnails } from "@/lib/channel-thumbnails"
 import { daysLeft, SAVED_TTL_DAYS, savedCutoff } from "@/lib/saved"
+import { getShowArchived } from "@/lib/settings"
 import { getAccessToken, ReauthRequiredError } from "@/lib/tokens"
 import { cn } from "@/lib/utils"
 import { fetchVideosByIds, type Video } from "@/lib/youtube"
@@ -123,7 +124,9 @@ export default async function SavedPage({
   const userId = session!.user!.id!
 
   const params = await searchParams
-  const active = TABS.find((t) => t.id === params.tab) ?? TABS[0]
+  const showArchived = await getShowArchived(userId)
+  const tabs = TABS.filter((t) => t.id !== "archived" || showArchived)
+  const active = tabs.find((t) => t.id === params.tab) ?? tabs[0]
   const page = Math.max(1, Math.floor(Number(params.page)) || 1)
 
   let items: SavedItem[] = []
@@ -158,7 +161,7 @@ export default async function SavedPage({
       </div>
 
       <nav className="flex gap-2">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <Link
             key={t.id}
             href={t.id === "saved" ? "/saved" : `/saved?tab=${t.id}`}

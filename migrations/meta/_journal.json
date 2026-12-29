@@ -36,6 +36,20 @@
       "when": 1798514413172,
       "tag": "0004_pinned_and_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798573459148,
+      "tag": "0005_user_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798574233960,
+      "tag": "0006_enable_rls",
+      "breakpoints": true
     }
   ]
 }

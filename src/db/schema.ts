@@ -145,6 +145,14 @@ export const watchProgress = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.videoId] })]
 )
 
+/** A missing row means every setting is at its default. */
+export const userSettings = pgTable("userSettings", {
+  userId: text("userId")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  showArchived: boolean("showArchived").default(true).notNull(),
+})
+
 export type User = typeof users.$inferSelect
 export type Category = typeof categories.$inferSelect
 export type CategoryChannel = typeof categoryChannels.$inferSelect

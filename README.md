@@ -30,7 +30,7 @@ src/
     (dashboard)/
       layout.tsx                      Auth guard + sidebar with category list
       dashboard/page.tsx              Category grid overview
-      categories/page.tsx             Category management
+      categories/page.tsx             Category management (linked from Settings)
       categories/[categoryId]/        Category detail + feed
       categories/new/                 Create category form
       subscriptions/page.tsx          Browse all YouTube subscriptions
@@ -45,7 +45,7 @@ src/
     videos.ts                         Toggle watched state
     auth.ts                           Sign out action
   db/
-    schema.ts                         Drizzle schema (users, accounts, sessions, categories, categoryChannels, watchedVideos)
+    schema.ts                         Drizzle schema (users, accounts, sessions, categories, categoryChannels, watchedVideos, userSettings)
     index.ts                          Database connection
   lib/
     youtube.ts                        YouTube Data API v3 client (subscriptions, uploads, video details)

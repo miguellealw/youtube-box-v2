@@ -2,13 +2,12 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Bookmark, LayoutDashboard, List, Settings, Tv } from "lucide-react"
+import { Bookmark, LayoutDashboard, Settings, Tv } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/subscriptions", label: "Subs", icon: Tv },
-  { href: "/categories", label: "Categories", icon: List },
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/settings", label: "Settings", icon: Settings },
 ]
@@ -25,7 +24,9 @@ export function MobileNav() {
             href={href}
             className={cn(
               "flex flex-col items-center gap-0.5 px-3 py-2 rounded-md text-xs font-medium transition-colors min-w-0",
-              pathname === href || pathname.startsWith(href + "/")
+              pathname === href ||
+                pathname.startsWith(href + "/") ||
+                (href === "/settings" && pathname === "/categories")
                 ? "text-primary"
                 : "text-muted-foreground hover:text-foreground"
             )}

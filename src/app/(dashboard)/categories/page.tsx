@@ -5,7 +5,7 @@ import { categories, categoryChannels } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import { buttonVariants } from "@/components/ui/button"
 import { CategoriesList } from "@/components/categories-list"
-import { Plus } from "lucide-react"
+import { ChevronLeft, Plus } from "lucide-react"
 
 export default async function CategoriesPage() {
   const session = await auth()
@@ -37,6 +37,13 @@ export default async function CategoriesPage() {
 
   return (
     <div className="space-y-6 max-w-3xl w-full">
+      <Link
+        href="/settings"
+        className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ChevronLeft className="h-4 w-4 mr-1" />
+        Back to settings
+      </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Categories</h1>

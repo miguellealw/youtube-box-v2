@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, useTransition } from "react"
-import { Bookmark, LayoutDashboard, Pin, Plus, Settings, Settings2, Tv, Search } from "lucide-react"
+import { Bookmark, LayoutDashboard, Pin, Plus, Settings, Tv, Search } from "lucide-react"
 import { useDroppable } from "@dnd-kit/core"
 import { toast } from "sonner"
 import { setCategoryPinned } from "@/actions/categories"
@@ -165,18 +165,6 @@ export function Sidebar({ categories, user }: { categories: SidebarCategory[]; u
 
       <div className="border-t border-sidebar-border px-2 py-3 space-y-0.5">
         <Link
-          href="/categories"
-          className={cn(
-            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-            pathname === "/categories"
-              ? "bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-sidebar-border/80"
-              : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
-          )}
-        >
-          <Settings2 className="h-4 w-4 opacity-90" />
-          Manage categories
-        </Link>
-        <Link
           href="/categories/new"
           className={cn(
             "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
@@ -194,7 +182,7 @@ export function Sidebar({ categories, user }: { categories: SidebarCategory[]; u
           href="/settings"
           className={cn(
             "flex items-center gap-3 rounded-lg px-3 py-2 transition-colors",
-            pathname === "/settings"
+            pathname === "/settings" || pathname === "/categories"
               ? "bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-sidebar-border/80"
               : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
           )}

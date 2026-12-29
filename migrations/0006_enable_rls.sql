@@ -1,0 +1,2 @@
+ALTER TABLE "savedVideo" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "watchProgress" ENABLE ROW LEVEL SECURITY;
