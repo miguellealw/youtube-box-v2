@@ -26,6 +26,7 @@ export const CACHE_KEYS = {
   // per-page: token "first" = first page, otherwise the YouTube pageToken value
   subscriptionPage: (userId: string, token: string) =>
     `yt:subs:${userId}:page:${token}`,
+  myChannel: (userId: string) => `yt:me:${userId}`,
   uploadsPlaylist: (channelId: string) => `yt:uploads:${channelId}`,
   /** bump version when feed shape changes (invalidates stale cache); v5: fixed isShort detection for landscape short-duration videos */
   feed: (categoryId: string) => `yt:feed:v5:${categoryId}`,
@@ -34,5 +35,6 @@ export const CACHE_KEYS = {
 export const CACHE_TTL = {
   subscriptions: 6 * 60 * 60,       // 6 hours
   uploadsPlaylist: 24 * 60 * 60,    // 24 hours
+  myChannel: 60 * 60,                // 1 hour
   feed: 15 * 60,                     // 15 minutes
 } as const

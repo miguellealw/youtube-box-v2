@@ -2,15 +2,14 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, List, LogOut, Tv } from "lucide-react"
+import { LayoutDashboard, List, Settings, Tv } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { ThemeToggle } from "@/components/theme-toggle"
-import { signOutAction } from "@/actions/auth"
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/subscriptions", label: "Subs", icon: Tv },
   { href: "/categories", label: "Categories", icon: List },
+  { href: "/settings", label: "Settings", icon: Settings },
 ]
 
 export function MobileNav() {
@@ -34,19 +33,6 @@ export function MobileNav() {
             <span>{label}</span>
           </Link>
         ))}
-        <div className="flex flex-col items-center gap-0.5 px-3 py-2">
-          <ThemeToggle />
-          <span className="text-xs text-muted-foreground">Theme</span>
-        </div>
-        <form action={signOutAction}>
-          <button
-            type="submit"
-            className="flex flex-col items-center gap-0.5 px-3 py-2 rounded-md text-xs font-medium transition-colors text-muted-foreground hover:text-foreground"
-          >
-            <LogOut className="h-5 w-5 shrink-0" />
-            <span>Sign out</span>
-          </button>
-        </form>
       </div>
     </nav>
   )

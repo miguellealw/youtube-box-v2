@@ -163,9 +163,12 @@ export function Sidebar({ categories, user }: { categories: SidebarCategory[]; u
         </div>
       </div>
       <div className="border-t border-sidebar-border px-2 py-3">
-        <div className="px-3 pb-1.5">
-          <p className="text-xs text-muted-foreground truncate">{user.name ?? user.email}</p>
-        </div>
+        <Link
+          href="/settings"
+          className="block px-3 pb-1.5 text-xs text-muted-foreground truncate hover:text-sidebar-foreground"
+        >
+          {user.name ?? user.email}
+        </Link>
         <form action={signOutAction}>
           <button
             type="submit"

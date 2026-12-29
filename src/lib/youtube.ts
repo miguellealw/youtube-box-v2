@@ -87,6 +87,45 @@ interface YTPlaylistItem {
   }
 }
 
+export interface MyChannel {
+  channelId: string
+  title: string
+  handle: string | null
+  thumbnail: string
+  /** null when the owner hides it */
+  subscriberCount: string | null
+  videoCount: string
+}
+
+/** Returns null when the Google account has no YouTube channel. */
+export async function fetchMyChannel(accessToken: string): Promise<MyChannel | null> {
+  const data = await ytFetch<{
+    items?: {
+      id: string
+      snippet: { title: string; customUrl?: string; thumbnails: YTThumbnailSet }
+      statistics: {
+        subscriberCount?: string
+        hiddenSubscriberCount?: boolean
+        videoCount?: string
+      }
+    }[]
+  }>("/channels", { part: "snippet,statistics", mine: "true" }, accessToken)
+
+  const item = data.items?.[0]
+  if (!item) return null
+
+  return {
+    channelId: item.id,
+    title: item.snippet.title,
+    handle: item.snippet.customUrl ?? null,
+    thumbnail: pickBestThumbnailUrl(item.snippet.thumbnails),
+    subscriberCount: item.statistics.hiddenSubscriberCount
+      ? null
+      : (item.statistics.subscriberCount ?? "0"),
+    videoCount: item.statistics.videoCount ?? "0",
+  }
+}
+
 export interface SubscriptionPage {
   items: Subscription[]
   nextPageToken: string | null
