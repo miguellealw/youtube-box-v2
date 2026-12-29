@@ -29,6 +29,13 @@
       "when": 1798509157799,
       "tag": "0003_saved_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798514413172,
+      "tag": "0004_pinned_and_progress",
+      "breakpoints": true
     }
   ]
 }

@@ -72,6 +72,8 @@ export const categories = pgTable("category", {
   name: text("name").notNull(),
   description: text("description"),
   emoji: text("emoji"),
+  /** null when not pinned */
+  pinnedPosition: integer("pinnedPosition"),
   createdAt: timestamp("createdAt", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updatedAt", { mode: "date" }).defaultNow().notNull(),
 })
@@ -120,6 +122,25 @@ export const savedVideos = pgTable(
     durationSeconds: integer("durationSeconds"),
     isShort: boolean("isShort").default(false).notNull(),
     savedAt: timestamp("savedAt", { mode: "date" }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.videoId] })]
+)
+
+export const watchProgress = pgTable(
+  "watchProgress",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    videoId: text("videoId").notNull(),
+    title: text("title").notNull(),
+    thumbnail: text("thumbnail").notNull(),
+    channelId: text("channelId").notNull(),
+    channelName: text("channelName").notNull(),
+    publishedAt: text("publishedAt").notNull(),
+    positionSeconds: integer("positionSeconds").notNull(),
+    durationSeconds: integer("durationSeconds").notNull(),
+    updatedAt: timestamp("updatedAt", { mode: "date" }).defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.videoId] })]
 )

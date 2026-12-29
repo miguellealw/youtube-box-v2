@@ -6,7 +6,7 @@ import { z } from "zod"
 import { auth } from "@/auth"
 import { db } from "@/db"
 import { categories, type Category } from "@/db/schema"
-import { eq, and } from "drizzle-orm"
+import { eq, and, isNotNull, sql } from "drizzle-orm"
 import { getEmojiForCategory } from "@/lib/emoji"
 
 const categorySchema = z.object({
@@ -136,4 +136,46 @@ export async function deleteCategory(categoryId: string) {
 
   revalidatePath("/categories")
   revalidatePath("/dashboard")
+}
+
+export async function setCategoryPinned(categoryId: string, pinned: boolean) {
+  const userId = await requireAuth()
+
+  await db
+    .update(categories)
+    .set({
+      // New pins go last.
+      pinnedPosition: pinned
+        ? sql`(select coalesce(max(${categories.pinnedPosition}), 0) + 1 from ${categories} where ${categories.userId} = ${userId})`
+        : null,
+    })
+    .where(and(eq(categories.id, categoryId), eq(categories.userId, userId)))
+
+  revalidatePath("/", "layout")
+}
+
+export async function movePinnedCategory(categoryId: string, offset: -1 | 1) {
+  const userId = await requireAuth()
+  const step = z.union([z.literal(-1), z.literal(1)]).parse(offset)
+
+  await db.transaction(async (tx) => {
+    const ids = (
+      await tx
+        .select({ id: categories.id })
+        .from(categories)
+        .where(and(eq(categories.userId, userId), isNotNull(categories.pinnedPosition)))
+        .orderBy(categories.pinnedPosition, categories.name)
+    ).map((c) => c.id)
+
+    const from = ids.indexOf(categoryId)
+    const to = from + step
+    if (from < 0 || to < 0 || to >= ids.length) return
+    ;[ids[from], ids[to]] = [ids[to], ids[from]]
+
+    for (const [index, id] of ids.entries()) {
+      await tx.update(categories).set({ pinnedPosition: index + 1 }).where(eq(categories.id, id))
+    }
+  })
+
+  revalidatePath("/", "layout")
 }

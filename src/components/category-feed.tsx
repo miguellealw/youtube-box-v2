@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { signOutAction } from "@/actions/auth"
 import { saveVideo, unsaveVideo } from "@/actions/saved"
+import { useHideWatched } from "@/hooks/use-hide-watched"
 import { useWatched } from "@/hooks/use-watched"
 import { toast } from "sonner"
 import type { Video } from "@/lib/youtube"
@@ -38,7 +39,7 @@ export function CategoryFeed({
   const [popular, setPopular] = useState<Video[]>([])
   const { watchedSet, setWatchedSet, pendingIds, toggleWatched, markWatched } = useWatched()
   const [savedSet, setSavedSet] = useState<Set<string>>(new Set())
-  const [hideWatched, setHideWatched] = useState(false)
+  const [hideWatched, setHideWatched] = useHideWatched()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [playing, setPlaying] = useState<Video | null>(null)
@@ -189,7 +190,7 @@ export function CategoryFeed({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setHideWatched((v) => !v)}
+            onClick={() => setHideWatched(!hideWatched)}
             className={cn(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
               hideWatched

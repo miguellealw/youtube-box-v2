@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { auth } from "@/auth"
 import { db } from "@/db"
-import { categories, categoryChannels } from "@/db/schema"
-import { eq } from "drizzle-orm"
+import { categories, categoryChannels, watchProgress } from "@/db/schema"
+import { desc, eq } from "drizzle-orm"
+import { ContinueWatching } from "@/components/continue-watching"
 import { DashboardCategoryGrid } from "@/components/dashboard-category-grid"
 import { buttonVariants } from "@/components/ui/button"
 import { Plus } from "lucide-react"
@@ -11,9 +12,15 @@ export default async function DashboardPage() {
   const session = await auth()
   const userId = session!.user!.id!
 
-  const [userCategories, allChannels] = await Promise.all([
-    db.select().from(categories).where(eq(categories.userId, userId)).orderBy(categories.name),
+  const [userCategories, allChannels, inProgress] = await Promise.all([
+    db.select().from(categories).where(eq(categories.userId, userId)).orderBy(categories.pinnedPosition, categories.name),
     db.select().from(categoryChannels).where(eq(categoryChannels.userId, userId)),
+    db
+      .select()
+      .from(watchProgress)
+      .where(eq(watchProgress.userId, userId))
+      .orderBy(desc(watchProgress.updatedAt))
+      .limit(12),
   ])
 
   const channelsByCategory = allChannels.reduce<Record<string, typeof allChannels>>(
@@ -40,6 +47,22 @@ export default async function DashboardPage() {
           New Category
         </Link>
       </div>
+
+      <ContinueWatching
+        items={inProgress.map((row) => ({
+          video: {
+            videoId: row.videoId,
+            title: row.title,
+            thumbnail: row.thumbnail,
+            channelId: row.channelId,
+            channelName: row.channelName,
+            publishedAt: row.publishedAt,
+            durationSeconds: row.durationSeconds,
+          },
+          progress: row.positionSeconds / row.durationSeconds,
+          updatedAt: row.updatedAt.getTime(),
+        }))}
+      />
 
       {userCategories.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/80 bg-card/40 p-10 md:p-12 text-center text-muted-foreground space-y-3">

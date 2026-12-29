@@ -187,6 +187,7 @@ export function VideoCard({
   onPlay,
   isSaved = false,
   onToggleSaved,
+  progress,
   sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
 }: {
   video: Video
@@ -196,6 +197,8 @@ export function VideoCard({
   onPlay?: () => void
   isSaved?: boolean
   onToggleSaved?: () => void
+  /** Fraction played, from 0 to 1 */
+  progress?: number
   sizes?: string
 }) {
   function handleToggleWatched(e: React.MouseEvent) {
@@ -244,6 +247,11 @@ export function VideoCard({
           <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1 py-0.5 text-[11px] font-medium leading-none text-white tabular-nums">
             {formatDuration(video.durationSeconds)}
           </span>
+        )}
+        {progress !== undefined && (
+          <div className="absolute inset-x-0 bottom-0 h-1 bg-white/30">
+            <div className="h-full bg-red-600" style={{ width: `${progress * 100}%` }} />
+          </div>
         )}
         <button
           type="button"

@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState } from "react"
 import { ExternalLink } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { clearProgress, getProgress, saveProgress } from "@/actions/progress"
+import { WATCHED_RATIO } from "@/lib/progress"
 import { cn } from "@/lib/utils"
 import type { Video } from "@/lib/youtube"
 
 const PLAYING = 1
 const ENDED = 0
-const WATCHED_RATIO = 0.9
+const PAUSED = 2
+const SAVE_EVERY_MS = 10_000
 
 type YTPlayer = {
   destroy(): void
@@ -80,6 +83,9 @@ function Player({ video, onWatched }: { video: Video; onWatched: () => void }) {
     let interval: number | undefined
     let cancelled = false
     let reported = false
+    let position = 0
+    let duration = 0
+    let lastSavedAt = Date.now()
     // The API replaces this element with an iframe, so React must not own it.
     const target = document.createElement("div")
     containerRef.current?.appendChild(target)
@@ -88,31 +94,71 @@ function Player({ video, onWatched }: { video: Video; onWatched: () => void }) {
       if (reported || video.liveStatus === "upcoming") return
       reported = true
       onWatchedRef.current()
+      clearProgress(video.videoId).catch(() => {})
+    }
+
+    function persist(refresh = false) {
+      // Nothing to resume for Shorts or finished videos.
+      if (reported || video.isShort || duration <= 0) return
+      lastSavedAt = Date.now()
+      saveProgress(
+        {
+          videoId: video.videoId,
+          title: video.title,
+          thumbnail: video.thumbnail,
+          channelId: video.channelId,
+          channelName: video.channelName,
+          publishedAt: video.publishedAt,
+          positionSeconds: Math.floor(position),
+          durationSeconds: Math.floor(duration),
+        },
+        refresh
+      ).catch(() => {})
+    }
+
+    function handleHidden() {
+      if (document.visibilityState === "hidden") persist()
     }
 
     function checkProgress() {
-      if (!player || player.getPlayerState() !== PLAYING) return
+      const state = player?.getPlayerState()
+      if (!player || (state !== PLAYING && state !== PAUSED)) return
       // A live stream's duration is its elapsed time, so the ratio is meaningless.
       // isLive is undocumented; it only covers streams that started after our data was fetched.
       if (video.liveStatus === "live" || player.getVideoData?.().isLive) return
-      const duration = player.getDuration()
-      if (duration > 0 && player.getCurrentTime() / duration >= WATCHED_RATIO) reportWatched()
+      position = player.getCurrentTime()
+      duration = player.getDuration()
+      if (state !== PLAYING) return
+      if (duration > 0 && position / duration >= WATCHED_RATIO) reportWatched()
+      else if (Date.now() - lastSavedAt >= SAVE_EVERY_MS) persist()
     }
 
-    loadYouTubeApi()
-      .then((YT) => {
+    document.addEventListener("visibilitychange", handleHidden)
+
+    Promise.all([loadYouTubeApi(), getProgress(video.videoId).catch(() => 0)])
+      .then(([YT, start]) => {
         if (cancelled) return
         player = new YT.Player(target, {
           videoId: video.videoId,
           width: "100%",
           height: "100%",
-          playerVars: { autoplay: 1, playsinline: 1, rel: 0, origin: window.location.origin },
+          playerVars: {
+            autoplay: 1,
+            playsinline: 1,
+            rel: 0,
+            start,
+            origin: window.location.origin,
+          },
           events: {
             onReady: () => {
               interval = window.setInterval(checkProgress, 1000)
             },
             onStateChange: ({ data }) => {
               if (data === ENDED) reportWatched()
+              if (data === PAUSED) {
+                checkProgress()
+                persist()
+              }
             },
             onError: ({ data }) => {
               setError(
@@ -130,11 +176,15 @@ function Player({ video, onWatched }: { video: Video; onWatched: () => void }) {
 
     return () => {
       cancelled = true
+      persist(true)
+      document.removeEventListener("visibilitychange", handleHidden)
       window.clearInterval(interval)
       player?.destroy()
       containerRef.current?.replaceChildren()
       target.remove()
     }
+    // The other fields only describe this video.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [video.videoId, video.liveStatus])
 
   return (

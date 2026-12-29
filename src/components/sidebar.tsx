@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
-import { Bookmark, LayoutDashboard, Plus, Settings, Settings2, Tv, Search } from "lucide-react"
+import { Bookmark, LayoutDashboard, Pin, Plus, Settings, Settings2, Tv, Search } from "lucide-react"
 import { useDroppable } from "@dnd-kit/core"
 import { cn } from "@/lib/utils"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -13,6 +13,7 @@ export type SidebarCategory = {
   id: string
   name: string
   emoji: string | null
+  pinnedPosition: number | null
 }
 
 export type SidebarUser = {
@@ -60,6 +61,9 @@ function CategoryNavRow({ category }: { category: SidebarCategory }) {
       >
         <span className="text-sm leading-none shrink-0">{category.emoji ?? "📁"}</span>
         <span className="truncate">{category.name}</span>
+        {category.pinnedPosition !== null && (
+          <Pin aria-label="Pinned" className="ml-auto h-3 w-3 shrink-0 opacity-60" />
+        )}
       </Link>
     </div>
   )

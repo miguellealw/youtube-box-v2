@@ -20,10 +20,11 @@ export default async function DashboardLayout({
       id: categories.id,
       name: categories.name,
       emoji: categories.emoji,
+      pinnedPosition: categories.pinnedPosition,
     })
     .from(categories)
     .where(eq(categories.userId, userId))
-    .orderBy(categories.name)
+    .orderBy(categories.pinnedPosition, categories.name)
 
   const header = (
     <header className="sticky top-0 z-10 flex shrink-0 items-center border-b border-border/80 bg-background/80 px-4 py-3 backdrop-blur-md md:hidden supports-[backdrop-filter]:bg-background/70">

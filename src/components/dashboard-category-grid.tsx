@@ -1,9 +1,13 @@
 "use client"
 
-import { useState } from "react"
-import { Input } from "@/components/ui/input"
-import { Search } from "lucide-react"
+import { useOptimistic, useState, useTransition } from "react"
+import { ChevronLeft, ChevronRight, Pin, Search } from "lucide-react"
+import { toast } from "sonner"
+import { movePinnedCategory, setCategoryPinned } from "@/actions/categories"
 import { CategoryCard } from "@/components/category-card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import type { Category, CategoryChannel } from "@/db/schema"
 
 type Item = {
@@ -11,14 +15,111 @@ type Item = {
   channels: CategoryChannel[]
 }
 
+const GRID = "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3"
+const HEADING = "text-xs font-medium text-muted-foreground uppercase tracking-wide"
+
+/** `items` arrive with pinned categories first, in their chosen order. */
 export function DashboardCategoryGrid({ items }: { items: Item[] }) {
   const [search, setSearch] = useState("")
-
-  const filtered = search
-    ? items.filter((item) =>
-        item.category.name.toLowerCase().includes(search.toLowerCase())
+  const [reordering, setReordering] = useState(false)
+  const [pending, startTransition] = useTransition()
+  const [optimisticItems, setOptimisticPinned] = useOptimistic(
+    items,
+    (current, { id, pinned }: { id: string; pinned: boolean }) =>
+      current.map((item) =>
+        item.category.id === id
+          ? {
+              ...item,
+              category: { ...item.category, pinnedPosition: pinned ? Number.MAX_SAFE_INTEGER : null },
+            }
+          : item
       )
-    : items
+  )
+
+  const filtered = optimisticItems.filter((item) =>
+    item.category.name.toLowerCase().includes(search.toLowerCase())
+  )
+  const pinned = filtered
+    .filter((item) => item.category.pinnedPosition !== null)
+    .sort((a, b) => a.category.pinnedPosition! - b.category.pinnedPosition!)
+  const others = filtered
+    .filter((item) => item.category.pinnedPosition === null)
+    .sort((a, b) => a.category.name.localeCompare(b.category.name))
+  const canReorder = !search && pinned.length > 1
+
+  function togglePin(category: Category) {
+    const next = category.pinnedPosition === null
+    startTransition(async () => {
+      setOptimisticPinned({ id: category.id, pinned: next })
+      try {
+        await setCategoryPinned(category.id, next)
+      } catch {
+        toast.error(next ? "Could not pin the category" : "Could not unpin the category")
+      }
+    })
+  }
+
+  function move(categoryId: string, offset: -1 | 1) {
+    startTransition(async () => {
+      try {
+        await movePinnedCategory(categoryId, offset)
+      } catch {
+        toast.error("Could not move the category")
+      }
+    })
+  }
+
+  function tile({ category, channels }: Item, index: number) {
+    const isPinned = category.pinnedPosition !== null
+    const moving = isPinned && reordering && canReorder
+    return (
+      <div key={category.id} className="group relative">
+        <CategoryCard category={category} channels={channels} />
+        {moving ? (
+          <div className="absolute inset-0 flex items-center justify-between rounded-xl bg-background/70 px-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-sm"
+              aria-label={`Move ${category.name} earlier`}
+              disabled={pending || index === 0}
+              onClick={() => move(category.id, -1)}
+            >
+              <ChevronLeft />
+            </Button>
+            <span className="truncate px-1 text-xs font-medium">{category.name}</span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-sm"
+              aria-label={`Move ${category.name} later`}
+              disabled={pending || index === pinned.length - 1}
+              onClick={() => move(category.id, 1)}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => togglePin(category)}
+            disabled={pending}
+            aria-pressed={isPinned}
+            aria-label={`${isPinned ? "Unpin" : "Pin"} ${category.name}`}
+            title={isPinned ? "Unpin" : "Pin"}
+            className={cn(
+              "absolute right-1.5 top-1.5 rounded-md p-1 text-muted-foreground transition-opacity hover:bg-muted hover:text-foreground",
+              isPinned
+                ? "text-primary"
+                : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60"
+            )}
+          >
+            <Pin className={cn("h-3.5 w-3.5", isPinned && "fill-current")} />
+          </button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -32,16 +133,31 @@ export function DashboardCategoryGrid({ items }: { items: Item[] }) {
         />
       </div>
 
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && (
         <p className="text-sm text-muted-foreground py-4 text-center">
           No categories match &ldquo;{search}&rdquo;
         </p>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5">
-          {filtered.map(({ category, channels }) => (
-            <CategoryCard key={category.id} category={category} channels={channels} />
-          ))}
-        </div>
+      )}
+
+      {pinned.length > 0 && (
+        <section className="space-y-2">
+          <div className="flex h-6 items-center justify-between">
+            <h2 className={HEADING}>Pinned</h2>
+            {canReorder && (
+              <Button type="button" variant="ghost" size="xs" onClick={() => setReordering((v) => !v)}>
+                {reordering ? "Done" : "Reorder"}
+              </Button>
+            )}
+          </div>
+          <div className={GRID}>{pinned.map(tile)}</div>
+        </section>
+      )}
+
+      {others.length > 0 && (
+        <section className="space-y-2">
+          {pinned.length > 0 && <h2 className={HEADING}>All categories</h2>}
+          <div className={GRID}>{others.map(tile)}</div>
+        </section>
       )}
     </div>
   )
