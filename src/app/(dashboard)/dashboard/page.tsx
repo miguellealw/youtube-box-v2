@@ -33,12 +33,12 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
             Dashboard
           </h1>
-          <p className="text-muted-foreground text-sm mt-1.5 max-w-prose">
+          <p className="hidden md:block text-muted-foreground text-sm mt-1.5 max-w-prose">
             Your subscription categories at a glance.
           </p>
         </div>
