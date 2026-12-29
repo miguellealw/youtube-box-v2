@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, lte } from "drizzle-orm"
 import { auth } from "@/auth"
 import { db } from "@/db"
 import { categories, categoryChannels, savedVideos, watchedVideos } from "@/db/schema"
+import { PullToRefresh } from "@/components/pull-to-refresh"
 import { SavedList, type SavedItem, type SavedTab } from "@/components/saved-list"
 import { buttonVariants } from "@/components/ui/button"
 import { daysLeft, SAVED_TTL_DAYS, savedCutoff } from "@/lib/saved"
@@ -138,6 +139,7 @@ export default async function SavedPage({
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
+      <PullToRefresh />
       <div>
         <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Saved for later</h1>
         <p className="text-muted-foreground text-sm mt-1.5 max-w-prose">{active.description}</p>

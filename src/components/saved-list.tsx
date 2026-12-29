@@ -33,6 +33,25 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
   )
   const [removed, setRemoved] = useState<Set<string>>(new Set())
   const [playing, setPlaying] = useState<Video | null>(null)
+  const [previousItems, setPreviousItems] = useState(items)
+
+  // Videos that a refresh brings in take the server's state over anything set here earlier.
+  if (items !== previousItems) {
+    setPreviousItems(items)
+    const known = new Set(previousItems.map((i) => i.video.videoId))
+    const added = items.map((i) => i.video.videoId).filter((id) => !known.has(id))
+    if (added.length) {
+      setRemoved((prev) => new Set([...prev].filter((id) => !added.includes(id))))
+      setWatchedSet((prev) => {
+        const next = new Set(prev)
+        for (const id of added) {
+          if (tab === "watched") next.add(id)
+          else next.delete(id)
+        }
+        return next
+      })
+    }
+  }
 
   function hide(videoId: string, action: () => Promise<void>, errorMessage: string) {
     setRemoved((prev) => new Set(prev).add(videoId))
