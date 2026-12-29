@@ -1,5 +1,6 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { db } from "@/db"
 import { watchedVideos } from "@/db/schema"
@@ -17,4 +18,6 @@ export async function toggleWatched(videoId: string, currentlyWatched: boolean) 
   } else {
     await db.insert(watchedVideos).values({ userId, videoId }).onConflictDoNothing()
   }
+
+  revalidatePath("/saved")
 }

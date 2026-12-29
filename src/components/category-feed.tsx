@@ -7,7 +7,9 @@ import { VideoPlayerDialog } from "@/components/video-player-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { signOutAction } from "@/actions/auth"
-import { toggleWatched as toggleWatchedAction } from "@/actions/videos"
+import { saveVideo, unsaveVideo } from "@/actions/saved"
+import { useWatched } from "@/hooks/use-watched"
+import { toast } from "sonner"
 import type { Video } from "@/lib/youtube"
 
 function VideoSkeleton() {
@@ -34,11 +36,11 @@ export function CategoryFeed({
 }) {
   const [videos, setVideos] = useState<Video[]>([])
   const [popular, setPopular] = useState<Video[]>([])
-  const [watchedSet, setWatchedSet] = useState<Set<string>>(new Set())
+  const { watchedSet, setWatchedSet, pendingIds, toggleWatched, markWatched } = useWatched()
+  const [savedSet, setSavedSet] = useState<Set<string>>(new Set())
   const [hideWatched, setHideWatched] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set())
   const [playing, setPlaying] = useState<Video | null>(null)
 
   useEffect(() => {
@@ -57,12 +59,14 @@ export function CategoryFeed({
           videos: Video[]
           popular: Video[]
           watchedVideoIds: string[]
+          savedVideoIds: string[]
         }>
       })
-      .then(({ videos, popular, watchedVideoIds }) => {
+      .then(({ videos, popular, watchedVideoIds, savedVideoIds }) => {
         setVideos(videos)
         setPopular(popular)
         setWatchedSet(new Set(watchedVideoIds))
+        setSavedSet(new Set(savedVideoIds))
       })
       .catch((err) => {
         if (err instanceof Error && err.message === "reauth_required") {
@@ -72,7 +76,7 @@ export function CategoryFeed({
         }
       })
       .finally(() => setLoading(false))
-  }, [categoryId, refreshKey])
+  }, [categoryId, refreshKey, setWatchedSet])
 
   const { shorts, longForm } = useMemo(() => ({
     shorts: videos.filter((v) => v.isShort),
@@ -101,34 +105,24 @@ export function CategoryFeed({
     [videos, popular, watchedSet]
   )
 
-  // Watched and pending state live here so duplicate cards of a video stay in step.
-  function toggleWatched(videoId: string) {
-    if (pendingIds.has(videoId)) return
-    saveWatched(videoId, watchedSet.has(videoId))
-  }
-
-  function markWatched(videoId: string) {
-    if (watchedSet.has(videoId)) return
-    saveWatched(videoId, false)
-  }
-
-  function saveWatched(videoId: string, currentlyWatched: boolean) {
-    setWatchedSet((prev) => {
+  function setSaved(videoId: string, saved: boolean) {
+    setSavedSet((prev) => {
       const next = new Set(prev)
-      if (currentlyWatched) next.delete(videoId)
-      else next.add(videoId)
+      if (saved) next.add(videoId)
+      else next.delete(videoId)
       return next
     })
-    setPendingIds((prev) => new Set(prev).add(videoId))
+  }
+
+  function toggleSaved(video: Video) {
+    const wasSaved = savedSet.has(video.videoId)
+    setSaved(video.videoId, !wasSaved)
     startTransition(async () => {
       try {
-        await toggleWatchedAction(videoId, currentlyWatched)
-      } finally {
-        setPendingIds((prev) => {
-          const next = new Set(prev)
-          next.delete(videoId)
-          return next
-        })
+        await (wasSaved ? unsaveVideo(video.videoId) : saveVideo(video))
+      } catch {
+        setSaved(video.videoId, wasSaved)
+        toast.error(wasSaved ? "Could not remove the video" : "Could not save the video")
       }
     })
   }
@@ -184,6 +178,9 @@ export function CategoryFeed({
     isPending: pendingIds.has(video.videoId),
     onToggleWatched: () => toggleWatched(video.videoId),
     onPlay: () => setPlaying(video),
+    isSaved: savedSet.has(video.videoId),
+    // Upcoming videos could expire from the list before they air.
+    onToggleSaved: video.liveStatus === "upcoming" ? undefined : () => toggleSaved(video),
   })
 
   return (

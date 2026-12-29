@@ -3,13 +3,11 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
-import { LayoutDashboard, LogOut, Plus, Settings2, Tv, Search } from "lucide-react"
+import { Bookmark, LayoutDashboard, Plus, Settings, Settings2, Tv, Search } from "lucide-react"
 import { useDroppable } from "@dnd-kit/core"
 import { cn } from "@/lib/utils"
-import { ThemeToggle } from "@/components/theme-toggle"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Input } from "@/components/ui/input"
-import { signOutAction } from "@/actions/auth"
 
 export type SidebarCategory = {
   id: string
@@ -20,11 +18,13 @@ export type SidebarCategory = {
 export type SidebarUser = {
   name?: string | null
   email?: string | null
+  image?: string | null
 }
 
 const primaryNav = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/subscriptions", label: "Subscriptions", icon: Tv },
+  { href: "/saved", label: "Saved for later", icon: Bookmark },
 ] as const
 
 function CategoryNavRow({ category }: { category: SidebarCategory }) {
@@ -158,26 +158,29 @@ export function Sidebar({ categories, user }: { categories: SidebarCategory[]; u
           <Plus className="h-4 w-4 opacity-90" />
           New category
         </Link>
-        <div className="flex items-center px-3 pt-1">
-          <ThemeToggle />
-        </div>
       </div>
       <div className="border-t border-sidebar-border px-2 py-3">
         <Link
           href="/settings"
-          className="block px-3 pb-1.5 text-xs text-muted-foreground truncate hover:text-sidebar-foreground"
+          className={cn(
+            "flex items-center gap-3 rounded-lg px-3 py-2 transition-colors",
+            pathname === "/settings"
+              ? "bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-sidebar-border/80"
+              : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+          )}
         >
-          {user.name ?? user.email}
+          {user.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={user.image} alt="" referrerPolicy="no-referrer" className="size-8 shrink-0 rounded-full object-cover" />
+          ) : (
+            <div className="size-8 shrink-0 rounded-full bg-muted" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{user.name ?? user.email}</p>
+            <p className="text-xs text-muted-foreground">Settings</p>
+          </div>
+          <Settings className="h-4 w-4 shrink-0 opacity-90" />
         </Link>
-        <form action={signOutAction}>
-          <button
-            type="submit"
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground w-full text-left"
-          >
-            <LogOut className="h-4 w-4 opacity-90" />
-            Sign out
-          </button>
-        </form>
       </div>
     </aside>
   )

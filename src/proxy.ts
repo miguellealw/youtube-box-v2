@@ -17,5 +17,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/(dashboard|subscriptions|categories|settings)(.*)"],
+  matcher: ["/(dashboard|subscriptions|categories|saved|settings)(.*)"],
 }

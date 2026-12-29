@@ -4,6 +4,7 @@ import {
   timestamp,
   integer,
   primaryKey,
+  boolean,
 } from "drizzle-orm/pg-core"
 import type { AdapterAccountType } from "next-auth/adapters"
 
@@ -100,6 +101,25 @@ export const watchedVideos = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     videoId: text("videoId").notNull(),
     watchedAt: timestamp("watchedAt", { mode: "date" }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.videoId] })]
+)
+
+export const savedVideos = pgTable(
+  "savedVideo",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    videoId: text("videoId").notNull(),
+    title: text("title").notNull(),
+    thumbnail: text("thumbnail").notNull(),
+    channelId: text("channelId").notNull(),
+    channelName: text("channelName").notNull(),
+    publishedAt: text("publishedAt").notNull(),
+    durationSeconds: integer("durationSeconds"),
+    isShort: boolean("isShort").default(false).notNull(),
+    savedAt: timestamp("savedAt", { mode: "date" }).defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.videoId] })]
 )

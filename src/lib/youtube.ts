@@ -222,6 +222,11 @@ interface VideoDetails {
   liveStatus?: "live" | "upcoming"
   scheduledStartTime?: string
   viewCount?: number
+  title: string
+  thumbnail: string
+  channelId: string
+  channelName: string
+  publishedAt: string
 }
 
 /**
@@ -241,6 +246,10 @@ async function fetchVideoDetailsMap(
         id: string
         contentDetails: { duration: string }
         snippet: {
+          title: string
+          channelId: string
+          channelTitle: string
+          publishedAt: string
           thumbnails: YTThumbnailSet
           description?: string
           tags?: string[]
@@ -274,10 +283,54 @@ async function fetchVideoDetailsMap(
         scheduledStartTime:
           liveStatus === "upcoming" ? item.liveStreamingDetails?.scheduledStartTime : undefined,
         viewCount: views === undefined ? undefined : Number(views),
+        title: item.snippet.title,
+        thumbnail: pickBestThumbnailUrl(item.snippet.thumbnails),
+        channelId: item.snippet.channelId,
+        channelName: item.snippet.channelTitle,
+        publishedAt: item.snippet.publishedAt,
       })
     }
   }
   return map
+}
+
+const SHORT_MAX_SECONDS = 180
+
+function applyDetails(v: Video, d: VideoDetails | undefined) {
+  if (d === undefined) {
+    v.isShort = true // no data — treat conservatively as Short
+    return
+  }
+  v.viewCount = d.viewCount
+  if (d.liveStatus) {
+    v.liveStatus = d.liveStatus
+    v.scheduledStartTime = d.scheduledStartTime
+    v.isShort = false
+    return
+  }
+  // 0 means unknown (e.g. a stream that just ended is still "P0D")
+  v.durationSeconds = d.durationSeconds || undefined
+  const tooShort = d.durationSeconds > 0 && d.durationSeconds <= SHORT_MAX_SECONDS
+  v.isShort = d.hasShortTag || d.isPortrait === true || tooShort
+}
+
+/** Videos in the order requested; deleted and private ones are left out. */
+export async function fetchVideosByIds(accessToken: string, videoIds: string[]): Promise<Video[]> {
+  const details = await fetchVideoDetailsMap(accessToken, videoIds)
+  return videoIds.flatMap((videoId) => {
+    const d = details.get(videoId)
+    if (!d) return []
+    const video: Video = {
+      videoId,
+      title: d.title,
+      thumbnail: d.thumbnail,
+      channelId: d.channelId,
+      channelName: d.channelName,
+      publishedAt: d.publishedAt,
+    }
+    applyDetails(video, d)
+    return [video]
+  })
 }
 
 export async function fetchUploadsPlaylistId(
@@ -323,29 +376,11 @@ export async function fetchRecentVideos(
   }))
 
   if (videos.length > 0) {
-    const SHORT_MAX_SECONDS = 180
     const details = await fetchVideoDetailsMap(
       accessToken,
       videos.map((v) => v.videoId)
     )
-    for (const v of videos) {
-      const d = details.get(v.videoId)
-      if (d === undefined) {
-        v.isShort = true // no data — treat conservatively as Short
-        continue
-      }
-      v.viewCount = d.viewCount
-      if (d.liveStatus) {
-        v.liveStatus = d.liveStatus
-        v.scheduledStartTime = d.scheduledStartTime
-        v.isShort = false
-        continue
-      }
-      // 0 means unknown (e.g. a stream that just ended is still "P0D")
-      v.durationSeconds = d.durationSeconds || undefined
-      const tooShort = d.durationSeconds > 0 && d.durationSeconds <= SHORT_MAX_SECONDS
-      v.isShort = d.hasShortTag || d.isPortrait === true || tooShort
-    }
+    for (const v of videos) applyDetails(v, details.get(v.videoId))
   }
 
   return videos

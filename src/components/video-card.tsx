@@ -1,11 +1,11 @@
 "use client"
 
 import Image from "next/image"
-import { CheckCircle2, Circle } from "lucide-react"
+import { Bookmark, CheckCircle2, Circle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Video } from "@/lib/youtube"
 
-function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600)
   const m = Math.floor((seconds % 3600) / 60)
   const s = seconds % 60
@@ -14,13 +14,13 @@ function formatDuration(seconds: number): string {
 }
 
 // Modified and non-primary clicks keep the browser's link behaviour.
-function playInApp(e: React.MouseEvent, onPlay?: () => void) {
+export function playInApp(e: React.MouseEvent, onPlay?: () => void) {
   if (!onPlay || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
   e.preventDefault()
   onPlay()
 }
 
-function formatRelativeTime(dateStr: string) {
+export function formatRelativeTime(dateStr: string) {
   const diff = Date.now() - new Date(dateStr).getTime()
   const mins = Math.floor(diff / 60_000)
   if (mins < 60) return `${mins}m ago`
@@ -38,7 +38,7 @@ const viewCountFormat = new Intl.NumberFormat("en", {
   maximumFractionDigits: 1,
 })
 
-function formatViews(count: number) {
+export function formatViews(count: number) {
   return `${viewCountFormat.format(count)} ${count === 1 ? "view" : "views"}`
 }
 
@@ -51,18 +51,51 @@ function formatScheduledStart(dateStr: string) {
   })
 }
 
+function SaveButton({
+  isSaved,
+  onToggle,
+  className,
+}: {
+  isSaved: boolean
+  onToggle: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        onToggle()
+      }}
+      aria-label={isSaved ? "Remove from saved" : "Save for later"}
+      className={cn(
+        "absolute right-1.5 rounded-full bg-black/60 p-1 text-white transition-opacity",
+        isSaved ? "opacity-100" : "opacity-0 group-hover:opacity-80 hover:!opacity-100 focus-visible:opacity-100 max-sm:opacity-70",
+        className
+      )}
+    >
+      <Bookmark className={cn("h-4 w-4", isSaved && "fill-white")} />
+    </button>
+  )
+}
+
 export function ShortCard({
   video,
   isWatched = false,
   isPending = false,
   onToggleWatched,
   onPlay,
+  isSaved = false,
+  onToggleSaved,
 }: {
   video: Video
   isWatched?: boolean
   isPending?: boolean
   onToggleWatched?: () => void
   onPlay?: () => void
+  isSaved?: boolean
+  onToggleSaved?: () => void
 }) {
   function handleToggleWatched(e: React.MouseEvent) {
     e.preventDefault()
@@ -120,6 +153,10 @@ export function ShortCard({
           {isWatched && <span className="inline text-xs font-medium leading-none">Watched</span>}
         </button>
 
+        {onToggleSaved && (
+          <SaveButton isSaved={isSaved} onToggle={onToggleSaved} className="top-7" />
+        )}
+
         {/* duration badge */}
         {video.durationSeconds !== undefined && (
           <span className="absolute top-1.5 right-1.5 rounded bg-black/70 px-1 py-0.5 text-[10px] font-medium leading-none text-white tabular-nums">
@@ -148,6 +185,8 @@ export function VideoCard({
   isPending = false,
   onToggleWatched,
   onPlay,
+  isSaved = false,
+  onToggleSaved,
   sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
 }: {
   video: Video
@@ -155,6 +194,8 @@ export function VideoCard({
   isPending?: boolean
   onToggleWatched?: () => void
   onPlay?: () => void
+  isSaved?: boolean
+  onToggleSaved?: () => void
   sizes?: string
 }) {
   function handleToggleWatched(e: React.MouseEvent) {
@@ -185,6 +226,9 @@ export function VideoCard({
           />
         ) : (
           <div className="absolute inset-0 bg-muted" />
+        )}
+        {onToggleSaved && (
+          <SaveButton isSaved={isSaved} onToggle={onToggleSaved} className="top-1.5" />
         )}
         {video.liveStatus && (
           <span

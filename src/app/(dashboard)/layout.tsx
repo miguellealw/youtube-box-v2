@@ -37,7 +37,7 @@ export default async function DashboardLayout({
   return (
     <DashboardLayoutClient
       categories={categoryRows}
-      user={{ name: session.user?.name, email: session.user?.email }}
+      user={{ name: session.user?.name, email: session.user?.email, image: session.user?.image }}
       header={header}
     >
       {children}

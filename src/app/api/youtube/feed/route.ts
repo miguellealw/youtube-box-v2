@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { db } from "@/db"
-import { categories, categoryChannels, watchedVideos } from "@/db/schema"
-import { eq, and, inArray } from "drizzle-orm"
+import { categories, categoryChannels, watchedVideos, savedVideos } from "@/db/schema"
+import { eq, and, inArray, gt } from "drizzle-orm"
 import { getAccessToken, ReauthRequiredError } from "@/lib/tokens"
 import { fetchUploadsPlaylistId, fetchRecentVideos } from "@/lib/youtube"
 import { cached, CACHE_KEYS, CACHE_TTL } from "@/lib/cache"
 import { allSettledLimited } from "@/lib/concurrency"
+import { savedCutoff } from "@/lib/saved"
 import type { Video } from "@/lib/youtube"
 
 /** Total long-form videos returned after global sort by upload time. */
@@ -114,10 +115,24 @@ export async function GET(request: NextRequest) {
           )
       : []
 
+    const saved = videoIds.length
+      ? await db
+          .select({ videoId: savedVideos.videoId })
+          .from(savedVideos)
+          .where(
+            and(
+              eq(savedVideos.userId, userId),
+              inArray(savedVideos.videoId, videoIds),
+              gt(savedVideos.savedAt, savedCutoff())
+            )
+          )
+      : []
+
     return NextResponse.json({
       videos,
       popular,
       watchedVideoIds: watched.map((w) => w.videoId),
+      savedVideoIds: saved.map((s) => s.videoId),
     })
   } catch (err) {
     if (err instanceof ReauthRequiredError) {
