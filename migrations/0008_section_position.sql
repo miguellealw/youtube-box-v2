@@ -1,0 +1,1 @@
+ALTER TABLE "categorySection" ADD COLUMN "position" integer DEFAULT 0 NOT NULL;

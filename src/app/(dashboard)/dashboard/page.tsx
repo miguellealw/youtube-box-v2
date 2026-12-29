@@ -1,7 +1,13 @@
 import Link from "next/link"
 import { auth } from "@/auth"
 import { db } from "@/db"
-import { categories, categoryChannels, watchProgress } from "@/db/schema"
+import {
+  categories,
+  categoryChannels,
+  categorySectionItems,
+  categorySections,
+  watchProgress,
+} from "@/db/schema"
 import { desc, eq } from "drizzle-orm"
 import { lookUpThumbnails } from "@/lib/channel-thumbnails"
 import { ContinueWatching } from "@/components/continue-watching"
@@ -13,7 +19,7 @@ export default async function DashboardPage() {
   const session = await auth()
   const userId = session!.user!.id!
 
-  const [userCategories, allChannels, inProgress] = await Promise.all([
+  const [userCategories, allChannels, inProgress, sections, sectionItems] = await Promise.all([
     db.select().from(categories).where(eq(categories.userId, userId)).orderBy(categories.pinnedPosition, categories.name),
     db.select().from(categoryChannels).where(eq(categoryChannels.userId, userId)),
     db
@@ -22,7 +28,22 @@ export default async function DashboardPage() {
       .where(eq(watchProgress.userId, userId))
       .orderBy(desc(watchProgress.updatedAt))
       .limit(12),
+    db
+      .select({ id: categorySections.id, name: categorySections.name })
+      .from(categorySections)
+      .where(eq(categorySections.userId, userId))
+      .orderBy(categorySections.position, categorySections.createdAt),
+    db
+      .select({
+        categoryId: categorySectionItems.categoryId,
+        sectionId: categorySectionItems.sectionId,
+      })
+      .from(categorySectionItems)
+      .innerJoin(categorySections, eq(categorySections.id, categorySectionItems.sectionId))
+      .where(eq(categorySections.userId, userId)),
   ])
+
+  const sectionByCategory = new Map(sectionItems.map((i) => [i.categoryId, i.sectionId]))
 
   const channelsByCategory = allChannels.reduce<Record<string, typeof allChannels>>(
     (acc, ch) => {
@@ -93,8 +114,10 @@ export default async function DashboardPage() {
         </div>
       ) : (
         <DashboardCategoryGrid
+          sections={sections}
           items={userCategories.map((cat) => ({
             category: cat,
+            sectionId: sectionByCategory.get(cat.id) ?? null,
             channels: channelsByCategory[cat.id] ?? [],
           }))}
         />

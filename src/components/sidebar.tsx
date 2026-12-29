@@ -16,7 +16,10 @@ export type SidebarCategory = {
   name: string
   emoji: string | null
   pinnedPosition: number | null
+  sectionId: string | null
 }
+
+export type SidebarSection = { id: string; name: string }
 
 export type SidebarUser = {
   name?: string | null
@@ -95,12 +98,34 @@ function CategoryNavRow({ category }: { category: SidebarCategory }) {
   )
 }
 
-export function Sidebar({ categories, user }: { categories: SidebarCategory[]; user: SidebarUser }) {
+export function Sidebar({
+  categories,
+  sections,
+  user,
+}: {
+  categories: SidebarCategory[]
+  sections: SidebarSection[]
+  user: SidebarUser
+}) {
   const pathname = usePathname()
   const [search, setSearch] = useState("")
   const filteredCategories = categories.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase())
   )
+  const unpinned = filteredCategories.filter((c) => c.pinnedPosition === null)
+  const groups = [
+    {
+      id: "pinned",
+      name: "Pinned",
+      categories: filteredCategories.filter((c) => c.pinnedPosition !== null),
+    },
+    ...sections.map((s) => ({
+      id: s.id,
+      name: s.name,
+      categories: unpinned.filter((c) => c.sectionId === s.id),
+    })),
+    { id: "other", name: "Other", categories: unpinned.filter((c) => c.sectionId === null) },
+  ].filter((group) => group.categories.length > 0)
 
   return (
     <aside className="hidden md:flex w-60 lg:w-64 shrink-0 flex-col min-h-0 self-stretch overflow-hidden border-r border-border/80 bg-sidebar text-sidebar-foreground shadow-[1px_0_0_0_oklch(0_0_0/0.04)] dark:shadow-[1px_0_0_0_oklch(1_0_0/0.06)]">
@@ -158,7 +183,18 @@ export function Sidebar({ categories, user }: { categories: SidebarCategory[]; u
           ) : filteredCategories.length === 0 ? (
             <p className="text-xs text-muted-foreground px-2 py-2">No results.</p>
           ) : (
-            filteredCategories.map((c) => <CategoryNavRow key={c.id} category={c} />)
+            groups.map((group) => (
+              <div key={group.id} className="space-y-0.5 pt-2 first:pt-0">
+                {sections.length > 0 && (
+                  <p className="truncate px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                    {group.name}
+                  </p>
+                )}
+                {group.categories.map((c) => (
+                  <CategoryNavRow key={c.id} category={c} />
+                ))}
+              </div>
+            ))
           )}
         </div>
       </ScrollArea>

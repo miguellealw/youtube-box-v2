@@ -1,7 +1,12 @@
 import Link from "next/link"
 import { auth } from "@/auth"
 import { db } from "@/db"
-import { categories, categoryChannels } from "@/db/schema"
+import {
+  categories,
+  categoryChannels,
+  categorySectionItems,
+  categorySections,
+} from "@/db/schema"
 import { eq } from "drizzle-orm"
 import { buttonVariants } from "@/components/ui/button"
 import { CategoriesList } from "@/components/categories-list"
@@ -11,9 +16,16 @@ export default async function CategoriesPage() {
   const session = await auth()
   const userId = session!.user!.id!
 
+  const sections = await db
+    .select({ id: categorySections.id, name: categorySections.name })
+    .from(categorySections)
+    .where(eq(categorySections.userId, userId))
+    .orderBy(categorySections.position, categorySections.createdAt)
+
   const rows = await db
-    .select({ category: categories })
+    .select({ category: categories, sectionId: categorySectionItems.sectionId })
     .from(categories)
+    .leftJoin(categorySectionItems, eq(categorySectionItems.categoryId, categories.id))
     .where(eq(categories.userId, userId))
     .orderBy(categories.createdAt)
 
@@ -27,7 +39,8 @@ export default async function CategoriesPage() {
     return acc
   }, {})
 
-  const items = rows.map(({ category }) => ({
+  const items = rows.map(({ category, sectionId }) => ({
+    sectionId,
     id: category.id,
     name: category.name,
     emoji: category.emoji,
@@ -65,7 +78,7 @@ export default async function CategoriesPage() {
           </Link>
         </div>
       ) : (
-        <CategoriesList items={items} />
+        <CategoriesList items={items} sections={sections} />
       )}
     </div>
   )

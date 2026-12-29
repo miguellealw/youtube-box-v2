@@ -13,13 +13,20 @@ import type { Category, CategoryChannel } from "@/db/schema"
 type Item = {
   category: Category
   channels: CategoryChannel[]
+  sectionId: string | null
 }
 
 const GRID = "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3"
 const HEADING = "text-xs font-medium text-muted-foreground uppercase tracking-wide"
 
 /** `items` arrive with pinned categories first, in their chosen order. */
-export function DashboardCategoryGrid({ items }: { items: Item[] }) {
+export function DashboardCategoryGrid({
+  items,
+  sections,
+}: {
+  items: Item[]
+  sections: { id: string; name: string }[]
+}) {
   const [search, setSearch] = useState("")
   const [reordering, setReordering] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -45,6 +52,18 @@ export function DashboardCategoryGrid({ items }: { items: Item[] }) {
   const others = filtered
     .filter((item) => item.category.pinnedPosition === null)
     .sort((a, b) => a.category.name.localeCompare(b.category.name))
+  const sectioned = sections
+    .map(({ id, name }) => ({ id, name, items: others.filter((item) => item.sectionId === id) }))
+    .filter((group) => group.items.length > 0)
+  const unsectioned = others.filter((item) => item.sectionId === null)
+  const groups = [
+    ...sectioned,
+    {
+      id: "other",
+      name: sectioned.length > 0 ? "Other" : pinned.length > 0 ? "All categories" : null,
+      items: unsectioned,
+    },
+  ].filter((group) => group.items.length > 0)
   const canReorder = !search && pinned.length > 1
 
   function togglePin(category: Category) {
@@ -153,12 +172,12 @@ export function DashboardCategoryGrid({ items }: { items: Item[] }) {
         </section>
       )}
 
-      {others.length > 0 && (
-        <section className="space-y-2">
-          {pinned.length > 0 && <h2 className={HEADING}>All categories</h2>}
-          <div className={GRID}>{others.map(tile)}</div>
+      {groups.map((group) => (
+        <section key={group.id} className="space-y-2">
+          {group.name && <h2 className={HEADING}>{group.name}</h2>}
+          <div className={GRID}>{group.items.map(tile)}</div>
         </section>
-      )}
+      ))}
     </div>
   )
 }

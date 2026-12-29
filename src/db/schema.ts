@@ -78,6 +78,28 @@ export const categories = pgTable("category", {
   updatedAt: timestamp("updatedAt", { mode: "date" }).defaultNow().notNull(),
 })
 
+export const categorySections = pgTable("categorySection", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("userId")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  position: integer("position").default(0).notNull(),
+  createdAt: timestamp("createdAt", { mode: "date" }).defaultNow().notNull(),
+})
+
+/** Keyed by category, so a category is in at most one section. */
+export const categorySectionItems = pgTable("categorySectionItem", {
+  categoryId: text("categoryId")
+    .primaryKey()
+    .references(() => categories.id, { onDelete: "cascade" }),
+  sectionId: text("sectionId")
+    .notNull()
+    .references(() => categorySections.id, { onDelete: "cascade" }),
+})
+
 export const categoryChannels = pgTable("categoryChannel", {
   id: text("id")
     .primaryKey()

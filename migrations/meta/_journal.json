@@ -50,6 +50,20 @@
       "when": 1798574233960,
       "tag": "0006_enable_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798574313296,
+      "tag": "0007_category_sections",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798574947325,
+      "tag": "0008_section_position",
+      "breakpoints": true
     }
   ]
 }
