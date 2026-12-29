@@ -12,11 +12,13 @@ import type { Video } from "@/lib/youtube"
 
 export function VideoRow({
   video,
+  channelThumbnail,
   onPlay,
   actions,
   children,
 }: {
   video: Video
+  channelThumbnail?: string
   onPlay: () => void
   actions: React.ReactNode
   /** Shown under the details; links and buttons here stay clickable */
@@ -52,9 +54,20 @@ export function VideoRow({
         >
           {video.title}
         </a>
+        <div className="flex max-w-full items-center gap-2 py-1 text-xs text-muted-foreground">
+          {channelThumbnail && (
+            <Image
+              src={channelThumbnail}
+              alt=""
+              width={20}
+              height={20}
+              className="shrink-0 rounded-full"
+            />
+          )}
+          <p className="truncate">{video.channelName}</p>
+        </div>
         <p className="text-xs text-muted-foreground">
           {[
-            video.channelName,
             video.viewCount !== undefined && formatViews(video.viewCount),
             formatRelativeTime(video.publishedAt),
           ]

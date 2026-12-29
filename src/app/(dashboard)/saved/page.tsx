@@ -6,10 +6,11 @@ import { categories, categoryChannels, savedVideos, watchedVideos } from "@/db/s
 import { PullToRefresh } from "@/components/pull-to-refresh"
 import { SavedList, type SavedItem, type SavedTab } from "@/components/saved-list"
 import { buttonVariants } from "@/components/ui/button"
+import { cached, CACHE_KEYS, CACHE_TTL } from "@/lib/cache"
 import { daysLeft, SAVED_TTL_DAYS, savedCutoff } from "@/lib/saved"
 import { getAccessToken, ReauthRequiredError } from "@/lib/tokens"
 import { cn } from "@/lib/utils"
-import { fetchVideosByIds, type Video } from "@/lib/youtube"
+import { fetchChannelThumbnails, fetchVideosByIds, type Video } from "@/lib/youtube"
 
 const WATCHED_PAGE_SIZE = 48
 
@@ -73,14 +74,30 @@ async function watched(userId: string, page: number) {
   }
 }
 
-async function withCategories(
+/** For channels in no category, whose avatar isn't stored. */
+async function lookUpThumbnails(userId: string, channelIds: string[]) {
+  if (!channelIds.length) return {}
+  const ids = [...new Set(channelIds)].sort()
+  try {
+    return await cached(CACHE_KEYS.channelThumbnails(ids), CACHE_TTL.channelThumbnails, async () =>
+      fetchChannelThumbnails(await getAccessToken(userId), ids)
+    )
+  } catch (err) {
+    // The list is still usable without avatars.
+    console.error("channel thumbnails error:", err)
+    return {}
+  }
+}
+
+async function withChannelDetails(
   userId: string,
-  items: Omit<SavedItem, "categories">[]
+  items: Omit<SavedItem, "categories" | "channelThumbnail">[]
 ): Promise<SavedItem[]> {
   const memberships = items.length
     ? await db
         .select({
           channelId: categoryChannels.channelId,
+          channelThumbnail: categoryChannels.channelThumbnail,
           id: categories.id,
           name: categories.name,
           emoji: categories.emoji,
@@ -96,8 +113,18 @@ async function withCategories(
         .orderBy(categories.name)
     : []
 
+  const stored: Record<string, string> = {}
+  for (const m of memberships) {
+    if (m.channelThumbnail) stored[m.channelId] = m.channelThumbnail
+  }
+  const fetched = await lookUpThumbnails(
+    userId,
+    items.map((i) => i.video.channelId).filter((id) => !stored[id])
+  )
+
   return items.map((item) => ({
     ...item,
+    channelThumbnail: stored[item.video.channelId] ?? fetched[item.video.channelId],
     categories: memberships.filter((m) => m.channelId === item.video.channelId),
   }))
 }
@@ -122,7 +149,7 @@ export default async function SavedPage({
   if (active.id === "watched") {
     try {
       const result = await watched(userId, page)
-      items = await withCategories(userId, result.items)
+      items = await withChannelDetails(userId, result.items)
       hasMore = result.hasMore
       unavailable = result.unavailable
     } catch (err) {
@@ -134,7 +161,7 @@ export default async function SavedPage({
       }
     }
   } else {
-    items = await withCategories(userId, await unwatchedSaved(userId, active.id))
+    items = await withChannelDetails(userId, await unwatchedSaved(userId, active.id))
   }
 
   return (

@@ -194,6 +194,9 @@ export function CategoryPageFeed({
         categoryId={categoryId}
         refreshKey={refreshKey}
         activeChannelIds={activeChannelIds}
+        channelThumbnails={
+          new Map(localChannels.map((ch) => [ch.channelId, ch.channelThumbnail]))
+        }
       />
     </>
   )

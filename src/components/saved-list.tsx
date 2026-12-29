@@ -24,6 +24,7 @@ const EMPTY: Record<SavedTab, [string, string]> = {
 export type SavedItem = {
   video: Video
   daysLeft?: number
+  channelThumbnail?: string
   categories: { id: string; name: string; emoji: string | null }[]
 }
 
@@ -93,12 +94,13 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
         </div>
       ) : (
         <ul className="-mx-2 divide-y divide-border/50">
-          {visible.map(({ video, daysLeft, categories }) => {
+          {visible.map(({ video, daysLeft, channelThumbnail, categories }) => {
             const isWatched = watchedSet.has(video.videoId)
             return (
               <VideoRow
                 key={video.videoId}
                 video={video}
+                channelThumbnail={channelThumbnail}
                 onPlay={() => setPlaying(video)}
                 actions={
                   <>

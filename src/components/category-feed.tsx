@@ -29,11 +29,14 @@ export function CategoryFeed({
   categoryId,
   refreshKey = 0,
   activeChannelIds = null,
+  channelThumbnails,
 }: {
   categoryId: string
   refreshKey?: number
   /** When non-null, only videos from these channels are shown */
   activeChannelIds?: string[] | null
+  /** Channel avatar URLs keyed by channel ID */
+  channelThumbnails?: Map<string, string | null>
 }) {
   const [videos, setVideos] = useState<Video[]>([])
   const [popular, setPopular] = useState<Video[]>([])
@@ -175,6 +178,7 @@ export function CategoryFeed({
 
   const cardProps = (video: Video) => ({
     video,
+    channelThumbnail: channelThumbnails?.get(video.channelId),
     isWatched: watchedSet.has(video.videoId),
     isPending: pendingIds.has(video.videoId),
     onToggleWatched: () => toggleWatched(video.videoId),

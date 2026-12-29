@@ -130,6 +130,25 @@ export async function fetchMyChannel(accessToken: string): Promise<MyChannel | n
   }
 }
 
+/** Avatar URLs keyed by channel ID. */
+export async function fetchChannelThumbnails(
+  accessToken: string,
+  channelIds: string[]
+): Promise<Record<string, string>> {
+  const thumbnails: Record<string, string> = {}
+  for (let i = 0; i < channelIds.length; i += 50) {
+    const data = await ytFetch<{ items?: YTChannelItem[] }>(
+      "/channels",
+      { part: "snippet", id: channelIds.slice(i, i + 50).join(",") },
+      accessToken
+    )
+    for (const item of data.items ?? []) {
+      thumbnails[item.id] = pickBestThumbnailUrl(item.snippet.thumbnails)
+    }
+  }
+  return thumbnails
+}
+
 export interface SubscriptionPage {
   items: Subscription[]
   nextPageToken: string | null

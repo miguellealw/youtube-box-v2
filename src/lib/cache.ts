@@ -27,6 +27,7 @@ export const CACHE_KEYS = {
   subscriptionPage: (userId: string, token: string) =>
     `yt:subs:${userId}:page:${token}`,
   myChannel: (userId: string) => `yt:me:${userId}`,
+  channelThumbnails: (channelIds: string[]) => `yt:avatars:${channelIds.join(",")}`,
   uploadsPlaylist: (channelId: string) => `yt:uploads:${channelId}`,
   /** bump version when feed shape changes (invalidates stale cache); v6: { videos, popular }, live status and view counts */
   feed: (categoryId: string) => `yt:feed:v6:${categoryId}`,
@@ -36,5 +37,6 @@ export const CACHE_TTL = {
   subscriptions: 6 * 60 * 60,       // 6 hours
   uploadsPlaylist: 24 * 60 * 60,    // 24 hours
   myChannel: 60 * 60,                // 1 hour
+  channelThumbnails: 24 * 60 * 60,   // 24 hours
   feed: 15 * 60,                     // 15 minutes
 } as const

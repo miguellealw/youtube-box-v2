@@ -188,6 +188,7 @@ export function VideoCard({
   onPlay,
   isSaved = false,
   onToggleSaved,
+  channelThumbnail,
   sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
 }: {
   video: Video
@@ -197,6 +198,7 @@ export function VideoCard({
   onPlay?: () => void
   isSaved?: boolean
   onToggleSaved?: () => void
+  channelThumbnail?: string | null
   sizes?: string
 }) {
   function handleToggleWatched(e: React.MouseEvent) {
@@ -274,7 +276,18 @@ export function VideoCard({
           {video.title}
         </p>
         <div className="text-xs text-muted-foreground">
-          <p className="truncate">{video.channelName}</p>
+          <div className="flex items-center gap-2 py-1">
+            {channelThumbnail && (
+              <Image
+                src={channelThumbnail}
+                alt=""
+                width={20}
+                height={20}
+                className="shrink-0 rounded-full"
+              />
+            )}
+            <p className="truncate">{video.channelName}</p>
+          </div>
           <p className="truncate">
             {video.liveStatus === "upcoming"
               ? video.scheduledStartTime && formatScheduledStart(video.scheduledStartTime)
