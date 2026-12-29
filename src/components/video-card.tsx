@@ -1,10 +1,8 @@
 "use client"
 
-import { useTransition } from "react"
 import Image from "next/image"
 import { CheckCircle2, Circle } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { toggleWatched } from "@/actions/videos"
 import type { Video } from "@/lib/youtube"
 
 function formatDuration(seconds: number): string {
@@ -13,6 +11,13 @@ function formatDuration(seconds: number): string {
   const s = seconds % 60
   if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
   return `${m}:${String(s).padStart(2, "0")}`
+}
+
+// Modified and non-primary clicks keep the browser's link behaviour.
+function playInApp(e: React.MouseEvent, onPlay?: () => void) {
+  if (!onPlay || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  e.preventDefault()
+  onPlay()
 }
 
 function formatRelativeTime(dateStr: string) {
@@ -28,22 +33,41 @@ function formatRelativeTime(dateStr: string) {
   return `${Math.floor(months / 12)}y ago`
 }
 
+const viewCountFormat = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+})
+
+function formatViews(count: number) {
+  return `${viewCountFormat.format(count)} ${count === 1 ? "view" : "views"}`
+}
+
+function formatScheduledStart(dateStr: string) {
+  return new Date(dateStr).toLocaleString("en", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+}
+
 export function ShortCard({
   video,
   isWatched = false,
+  isPending = false,
   onToggleWatched,
+  onPlay,
 }: {
   video: Video
   isWatched?: boolean
+  isPending?: boolean
   onToggleWatched?: () => void
+  onPlay?: () => void
 }) {
-  const [isPending, startTransition] = useTransition()
-
   function handleToggleWatched(e: React.MouseEvent) {
     e.preventDefault()
     e.stopPropagation()
     onToggleWatched?.()
-    startTransition(() => toggleWatched(video.videoId, isWatched))
   }
 
   return (
@@ -51,6 +75,7 @@ export function ShortCard({
       href={`https://www.youtube.com/shorts/${video.videoId}`}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={(e) => playInApp(e, onPlay)}
       className={cn(
         "group relative block overflow-hidden rounded-xl border border-border/80 bg-muted shadow-sm ring-1 ring-foreground/5 transition-all hover:border-border hover:shadow-md hover:ring-primary/10",
         isWatched && "opacity-50 grayscale"
@@ -76,10 +101,10 @@ export function ShortCard({
         <button
           type="button"
           onClick={handleToggleWatched}
-          disabled={isPending}
+          aria-disabled={isPending}
           aria-label={isWatched ? "Mark as unwatched" : "Mark as watched"}
           className={cn(
-            "absolute top-1.5 left-1.5 rounded-full transition-all duration-150 disabled:pointer-events-none",
+            "absolute top-1.5 left-1.5 rounded-full transition-all duration-150",
             "text-white drop-shadow-sm flex items-center gap-1",
             "max-sm:bg-black/40 max-sm:p-1",
             isWatched
@@ -120,19 +145,22 @@ export function ShortCard({
 export function VideoCard({
   video,
   isWatched = false,
+  isPending = false,
   onToggleWatched,
+  onPlay,
+  sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
 }: {
   video: Video
   isWatched?: boolean
+  isPending?: boolean
   onToggleWatched?: () => void
+  onPlay?: () => void
+  sizes?: string
 }) {
-  const [isPending, startTransition] = useTransition()
-
   function handleToggleWatched(e: React.MouseEvent) {
     e.preventDefault()
     e.stopPropagation()
     onToggleWatched?.()
-    startTransition(() => toggleWatched(video.videoId, isWatched))
   }
 
   return (
@@ -140,6 +168,7 @@ export function VideoCard({
       href={`https://www.youtube.com/watch?v=${video.videoId}`}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={(e) => playInApp(e, onPlay)}
       className={cn(
         "group flex flex-col gap-2 overflow-hidden rounded-xl border border-border/80 bg-card text-card-foreground shadow-sm ring-foreground/5 ring-1 transition-all hover:border-border hover:shadow-md hover:ring-primary/10",
         isWatched && "opacity-50 grayscale"
@@ -151,11 +180,21 @@ export function VideoCard({
             src={video.thumbnail}
             alt={video.title}
             fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            sizes={sizes}
             className="object-cover group-hover:scale-105 transition-transform duration-200"
           />
         ) : (
           <div className="absolute inset-0 bg-muted" />
+        )}
+        {video.liveStatus && (
+          <span
+            className={cn(
+              "absolute bottom-1.5 right-1.5 rounded px-1 py-0.5 text-[11px] font-semibold uppercase leading-none text-white",
+              video.liveStatus === "live" ? "bg-red-600" : "bg-black/80"
+            )}
+          >
+            {video.liveStatus === "live" ? "Live" : "Upcoming"}
+          </span>
         )}
         {video.durationSeconds !== undefined && (
           <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1 py-0.5 text-[11px] font-medium leading-none text-white tabular-nums">
@@ -165,10 +204,10 @@ export function VideoCard({
         <button
           type="button"
           onClick={handleToggleWatched}
-          disabled={isPending}
+          aria-disabled={isPending}
           aria-label={isWatched ? "Mark as unwatched" : "Mark as watched"}
           className={cn(
-            "absolute top-1.5 left-1.5 rounded-full transition-all duration-150 disabled:pointer-events-none",
+            "absolute top-1.5 left-1.5 rounded-full transition-all duration-150",
             "text-white drop-shadow-sm flex items-center gap-1",
             "max-sm:bg-black/40 max-sm:p-1",
             isWatched
@@ -188,9 +227,18 @@ export function VideoCard({
         <p className="text-sm font-medium line-clamp-2 leading-snug group-hover:text-primary transition-colors">
           {video.title}
         </p>
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span className="truncate">{video.channelName}</span>
-          <span className="shrink-0 ml-2">{formatRelativeTime(video.publishedAt)}</span>
+        <div className="text-xs text-muted-foreground">
+          <p className="truncate">{video.channelName}</p>
+          <p className="truncate">
+            {video.liveStatus === "upcoming"
+              ? video.scheduledStartTime && formatScheduledStart(video.scheduledStartTime)
+              : [
+                  video.viewCount !== undefined && formatViews(video.viewCount),
+                  formatRelativeTime(video.publishedAt),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+          </p>
         </div>
       </div>
     </a>

@@ -28,8 +28,8 @@ export const CACHE_KEYS = {
     `yt:subs:${userId}:page:${token}`,
   myChannel: (userId: string) => `yt:me:${userId}`,
   uploadsPlaylist: (channelId: string) => `yt:uploads:${channelId}`,
-  /** bump version when feed shape changes (invalidates stale cache); v5: fixed isShort detection for landscape short-duration videos */
-  feed: (categoryId: string) => `yt:feed:v5:${categoryId}`,
+  /** bump version when feed shape changes (invalidates stale cache); v6: { videos, popular }, live status and view counts */
+  feed: (categoryId: string) => `yt:feed:v6:${categoryId}`,
 } as const
 
 export const CACHE_TTL = {

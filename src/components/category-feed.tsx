@@ -1,11 +1,13 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { startTransition, useEffect, useMemo, useState } from "react"
 import { EyeOff, Eye } from "lucide-react"
 import { VideoCard, ShortCard } from "@/components/video-card"
+import { VideoPlayerDialog } from "@/components/video-player-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { signOutAction } from "@/actions/auth"
+import { toggleWatched as toggleWatchedAction } from "@/actions/videos"
 import type { Video } from "@/lib/youtube"
 
 function VideoSkeleton() {
@@ -31,10 +33,13 @@ export function CategoryFeed({
   activeChannelIds?: string[] | null
 }) {
   const [videos, setVideos] = useState<Video[]>([])
+  const [popular, setPopular] = useState<Video[]>([])
   const [watchedSet, setWatchedSet] = useState<Set<string>>(new Set())
   const [hideWatched, setHideWatched] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set())
+  const [playing, setPlaying] = useState<Video | null>(null)
 
   useEffect(() => {
     setLoading(true)
@@ -48,10 +53,15 @@ export function CategoryFeed({
           }
           throw new Error("Failed to load")
         }
-        return r.json() as Promise<{ videos: Video[]; watchedVideoIds: string[] }>
+        return r.json() as Promise<{
+          videos: Video[]
+          popular: Video[]
+          watchedVideoIds: string[]
+        }>
       })
-      .then(({ videos, watchedVideoIds }) => {
+      .then(({ videos, popular, watchedVideoIds }) => {
         setVideos(videos)
+        setPopular(popular)
         setWatchedSet(new Set(watchedVideoIds))
       })
       .catch((err) => {
@@ -69,37 +79,57 @@ export function CategoryFeed({
     longForm: videos.filter((v) => !v.isShort),
   }), [videos])
 
-  const visibleLongForm = useMemo(() => {
-    let result = longForm
-    if (activeChannelIds?.length) {
-      const channelSet = new Set(activeChannelIds)
-      result = result.filter((v) => channelSet.has(v.channelId))
+  const { visiblePopular, visibleShorts, visibleLongForm } = useMemo(() => {
+    const channelSet = activeChannelIds?.length ? new Set(activeChannelIds) : null
+    const visible = (list: Video[]) =>
+      list.filter(
+        (v) =>
+          (!channelSet || channelSet.has(v.channelId)) &&
+          !(hideWatched && watchedSet.has(v.videoId))
+      )
+    return {
+      visiblePopular: visible(popular),
+      visibleShorts: visible(shorts),
+      visibleLongForm: visible(longForm),
     }
-    if (hideWatched) result = result.filter((v) => !watchedSet.has(v.videoId))
-    return result
-  }, [longForm, activeChannelIds, hideWatched, watchedSet])
-
-  const visibleShorts = useMemo(() => {
-    let result = shorts
-    if (activeChannelIds?.length) {
-      const channelSet = new Set(activeChannelIds)
-      result = result.filter((v) => channelSet.has(v.channelId))
-    }
-    if (hideWatched) result = result.filter((v) => !watchedSet.has(v.videoId))
-    return result
-  }, [shorts, activeChannelIds, hideWatched, watchedSet])
+  }, [popular, shorts, longForm, activeChannelIds, hideWatched, watchedSet])
 
   const watchedCount = useMemo(
-    () => videos.filter((v) => watchedSet.has(v.videoId)).length,
-    [videos, watchedSet]
+    () =>
+      new Set([...videos, ...popular].map((v) => v.videoId).filter((id) => watchedSet.has(id)))
+        .size,
+    [videos, popular, watchedSet]
   )
 
+  // Watched and pending state live here so duplicate cards of a video stay in step.
   function toggleWatched(videoId: string) {
+    if (pendingIds.has(videoId)) return
+    saveWatched(videoId, watchedSet.has(videoId))
+  }
+
+  function markWatched(videoId: string) {
+    if (watchedSet.has(videoId)) return
+    saveWatched(videoId, false)
+  }
+
+  function saveWatched(videoId: string, currentlyWatched: boolean) {
     setWatchedSet((prev) => {
       const next = new Set(prev)
-      if (next.has(videoId)) next.delete(videoId)
+      if (currentlyWatched) next.delete(videoId)
       else next.add(videoId)
       return next
+    })
+    setPendingIds((prev) => new Set(prev).add(videoId))
+    startTransition(async () => {
+      try {
+        await toggleWatchedAction(videoId, currentlyWatched)
+      } finally {
+        setPendingIds((prev) => {
+          const next = new Set(prev)
+          next.delete(videoId)
+          return next
+        })
+      }
     })
   }
 
@@ -135,7 +165,7 @@ export function CategoryFeed({
     )
   }
 
-  if (videos.length === 0) {
+  if (videos.length === 0 && popular.length === 0) {
     return (
       <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
         <p>No videos yet.</p>
@@ -144,7 +174,17 @@ export function CategoryFeed({
     )
   }
 
-  const hasNoVisibleVideos = visibleLongForm.length === 0 && visibleShorts.length === 0
+  const hasNoVisibleVideos =
+    visiblePopular.length === 0 && visibleShorts.length === 0 && visibleLongForm.length === 0
+  const hasSectionAboveLatest = visiblePopular.length > 0 || visibleShorts.length > 0
+
+  const cardProps = (video: Video) => ({
+    video,
+    isWatched: watchedSet.has(video.videoId),
+    isPending: pendingIds.has(video.videoId),
+    onToggleWatched: () => toggleWatched(video.videoId),
+    onPlay: () => setPlaying(video),
+  })
 
   return (
     <div className="space-y-4">
@@ -200,6 +240,21 @@ export function CategoryFeed({
         </div>
       ) : (
         <div className="space-y-6">
+          {visiblePopular.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+                Popular this week
+              </p>
+              <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
+                {visiblePopular.map((video) => (
+                  <div key={video.videoId} className="grid grid-cols-1 flex-none w-64 sm:w-72">
+                    <VideoCard {...cardProps(video)} sizes="288px" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {visibleShorts.length > 0 && (
             <div>
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
@@ -208,11 +263,7 @@ export function CategoryFeed({
               <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
                 {visibleShorts.map((video) => (
                   <div key={video.videoId} className="flex-none w-36">
-                    <ShortCard
-                      video={video}
-                      isWatched={watchedSet.has(video.videoId)}
-                      onToggleWatched={() => toggleWatched(video.videoId)}
-                    />
+                    <ShortCard {...cardProps(video)} />
                   </div>
                 ))}
               </div>
@@ -220,19 +271,27 @@ export function CategoryFeed({
           )}
 
           {visibleLongForm.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {visibleLongForm.map((video) => (
-                <VideoCard
-                  key={video.videoId}
-                  video={video}
-                  isWatched={watchedSet.has(video.videoId)}
-                  onToggleWatched={() => toggleWatched(video.videoId)}
-                />
-              ))}
+            <div>
+              {hasSectionAboveLatest && (
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+                  Latest
+                </p>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {visibleLongForm.map((video) => (
+                  <VideoCard key={video.videoId} {...cardProps(video)} />
+                ))}
+              </div>
             </div>
           )}
         </div>
       )}
+
+      <VideoPlayerDialog
+        video={playing}
+        onClose={() => setPlaying(null)}
+        onWatched={markWatched}
+      />
     </div>
   )
 }

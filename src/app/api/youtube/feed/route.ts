@@ -13,6 +13,9 @@ import type { Video } from "@/lib/youtube"
 const MAX_FEED_VIDEOS = 50
 /** Total Shorts returned for the horizontal row. */
 const MAX_SHORTS_TOTAL = 20
+/** Most-viewed videos from the last week. */
+const MAX_POPULAR_VIDEOS = 12
+const POPULAR_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 
 function publishedTimestamp(iso: string): number {
   const t = new Date(iso).getTime()
@@ -50,7 +53,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const videos = await cached(
+    const { videos, popular } = await cached(
       CACHE_KEYS.feed(categoryId),
       CACHE_TTL.feed,
       async () => {
@@ -84,11 +87,21 @@ export async function GET(request: NextRequest) {
           .filter((v) => v.isShort)
           .sort(compareByUploadTime)
           .slice(0, MAX_SHORTS_TOTAL)
-        return [...longForm, ...shorts]
+        const popularCutoff = Date.now() - POPULAR_WINDOW_MS
+        const popular = allVideos
+          .filter(
+            (v) =>
+              !v.isShort &&
+              v.liveStatus !== "upcoming" &&
+              publishedTimestamp(v.publishedAt) >= popularCutoff
+          )
+          .sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0) || compareByUploadTime(a, b))
+          .slice(0, MAX_POPULAR_VIDEOS)
+        return { videos: [...longForm, ...shorts], popular }
       }
     )
 
-    const videoIds = videos.map((v) => v.videoId)
+    const videoIds = [...new Set([...videos, ...popular].map((v) => v.videoId))]
     const watched = videoIds.length
       ? await db
           .select({ videoId: watchedVideos.videoId })
@@ -101,7 +114,11 @@ export async function GET(request: NextRequest) {
           )
       : []
 
-    return NextResponse.json({ videos, watchedVideoIds: watched.map((w) => w.videoId) })
+    return NextResponse.json({
+      videos,
+      popular,
+      watchedVideoIds: watched.map((w) => w.videoId),
+    })
   } catch (err) {
     if (err instanceof ReauthRequiredError) {
       return NextResponse.json(

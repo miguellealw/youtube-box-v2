@@ -38,6 +38,10 @@ export interface Video {
   publishedAt: string
   durationSeconds?: number
   isShort?: boolean
+  liveStatus?: "live" | "upcoming"
+  /** upcoming only */
+  scheduledStartTime?: string
+  viewCount?: number
 }
 
 async function ytFetch<T>(
@@ -184,14 +188,15 @@ export async function fetchSubscriptionPage(
   return { items: subs, nextPageToken: data.nextPageToken ?? null }
 }
 
-/** Parses YouTube/API ISO 8601 duration (PT1H2M3S). */
+/** Parses YouTube/API ISO 8601 duration (P1DT2H3M4S). */
 function parseIso8601DurationSeconds(iso: string): number {
-  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i.exec(iso)
+  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i.exec(iso)
   if (!m) return 0
-  const h = parseInt(m[1] ?? "0", 10)
-  const minute = parseInt(m[2] ?? "0", 10)
-  const s = parseInt(m[3] ?? "0", 10)
-  return h * 3600 + minute * 60 + s
+  const d = parseInt(m[1] ?? "0", 10)
+  const h = parseInt(m[2] ?? "0", 10)
+  const minute = parseInt(m[3] ?? "0", 10)
+  const s = parseInt(m[4] ?? "0", 10)
+  return d * 86400 + h * 3600 + minute * 60 + s
 }
 
 /**
@@ -214,11 +219,14 @@ interface VideoDetails {
   durationSeconds: number
   isPortrait: boolean | null
   hasShortTag: boolean
+  liveStatus?: "live" | "upcoming"
+  scheduledStartTime?: string
+  viewCount?: number
 }
 
 /**
- * Fetches duration and thumbnail aspect ratio for a list of video IDs.
- * Uses part=contentDetails,snippet in a single batched call — no extra quota cost.
+ * Fetches duration, thumbnail aspect ratio, live state and views for a list of video IDs.
+ * All parts go in a single batched call — no extra quota cost.
  */
 async function fetchVideoDetailsMap(
   accessToken: string,
@@ -232,9 +240,20 @@ async function fetchVideoDetailsMap(
       items?: {
         id: string
         contentDetails: { duration: string }
-        snippet: { thumbnails: YTThumbnailSet; description?: string; tags?: string[] }
+        snippet: {
+          thumbnails: YTThumbnailSet
+          description?: string
+          tags?: string[]
+          liveBroadcastContent?: "live" | "upcoming" | "none"
+        }
+        statistics?: { viewCount?: string }
+        liveStreamingDetails?: { scheduledStartTime?: string }
       }[]
-    }>("/videos", { part: "contentDetails,snippet", id: batch.join(",") }, accessToken)
+    }>(
+      "/videos",
+      { part: "contentDetails,snippet,statistics,liveStreamingDetails", id: batch.join(",") },
+      accessToken
+    )
     for (const item of data.items ?? []) {
       const desc = (item.snippet.description ?? "").toLowerCase()
       const tags = (item.snippet.tags ?? []).map((t: string) => t.toLowerCase())
@@ -243,10 +262,18 @@ async function fetchVideoDetailsMap(
         desc.includes("#short") ||
         tags.includes("shorts") ||
         tags.includes("short")
+      // liveStreamingDetails persists after a broadcast ends, so it can't tell current state
+      const broadcast = item.snippet.liveBroadcastContent
+      const liveStatus = broadcast === "live" || broadcast === "upcoming" ? broadcast : undefined
+      const views = item.statistics?.viewCount
       map.set(item.id, {
         durationSeconds: parseIso8601DurationSeconds(item.contentDetails.duration),
         isPortrait: isPortraitThumbnail(item.snippet.thumbnails),
         hasShortTag,
+        liveStatus,
+        scheduledStartTime:
+          liveStatus === "upcoming" ? item.liveStreamingDetails?.scheduledStartTime : undefined,
+        viewCount: views === undefined ? undefined : Number(views),
       })
     }
   }
@@ -290,6 +317,9 @@ export async function fetchRecentVideos(
     publishedAt: item.snippet.publishedAt,
     durationSeconds: undefined as number | undefined,
     isShort: undefined as boolean | undefined,
+    liveStatus: undefined as Video["liveStatus"],
+    scheduledStartTime: undefined as string | undefined,
+    viewCount: undefined as number | undefined,
   }))
 
   if (videos.length > 0) {
@@ -304,8 +334,16 @@ export async function fetchRecentVideos(
         v.isShort = true // no data — treat conservatively as Short
         continue
       }
-      v.durationSeconds = d.durationSeconds
-      const tooShort = d.durationSeconds <= SHORT_MAX_SECONDS
+      v.viewCount = d.viewCount
+      if (d.liveStatus) {
+        v.liveStatus = d.liveStatus
+        v.scheduledStartTime = d.scheduledStartTime
+        v.isShort = false
+        continue
+      }
+      // 0 means unknown (e.g. a stream that just ended is still "P0D")
+      v.durationSeconds = d.durationSeconds || undefined
+      const tooShort = d.durationSeconds > 0 && d.durationSeconds <= SHORT_MAX_SECONDS
       v.isShort = d.hasShortTag || d.isPortrait === true || tooShort
     }
   }
