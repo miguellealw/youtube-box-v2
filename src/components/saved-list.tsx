@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Bookmark, CheckCircle2, Circle, RotateCcw } from "lucide-react"
 import { toast } from "sonner"
 import { restoreVideo, unsaveVideo } from "@/actions/saved"
+import { SaveLinkForm } from "@/components/save-link-form"
 import { VideoRow } from "@/components/video-row"
 import { VideoPlayerDialog } from "@/components/video-player-dialog"
 import { Badge } from "@/components/ui/badge"
@@ -15,7 +16,7 @@ import type { Video } from "@/lib/youtube"
 export type SavedTab = "saved" | "archived" | "watched"
 
 const EMPTY: Record<SavedTab, [string, string]> = {
-  saved: ["Nothing saved.", "Use the bookmark on a video to save it for later."],
+  saved: ["Nothing saved.", "Use the bookmark on a video, or paste a link above."],
   archived: ["Nothing archived.", "Saved videos you don’t get to in time end up here."],
   watched: ["Nothing watched yet.", "Videos you mark as watched show up here."],
 }
@@ -27,7 +28,7 @@ export type SavedItem = {
 }
 
 export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] }) {
-  const { watchedSet, pendingIds, toggleWatched, markWatched } = useWatched(
+  const { watchedSet, setWatchedSet, pendingIds, toggleWatched, markWatched } = useWatched(
     tab === "watched" ? items.map((i) => i.video.videoId) : []
   )
   const [removed, setRemoved] = useState<Set<string>>(new Set())
@@ -49,6 +50,13 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
     })
   }
 
+  // A video removed or watched on this page can come back by pasting its link.
+  function show(videoId: string) {
+    const without = (prev: Set<string>) => new Set([...prev].filter((id) => id !== videoId))
+    setRemoved(without)
+    setWatchedSet(without)
+  }
+
   // Marking or unmarking a video as watched moves it to another tab.
   const visible = items.filter(
     ({ video }) =>
@@ -57,6 +65,8 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
 
   return (
     <>
+      {tab === "saved" && <SaveLinkForm onSaved={show} />}
+
       {visible.length === 0 ? (
         <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
           <p>{EMPTY[tab][0]}</p>

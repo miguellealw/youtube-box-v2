@@ -5,8 +5,10 @@ import { and, eq, lte } from "drizzle-orm"
 import { z } from "zod"
 import { auth } from "@/auth"
 import { db } from "@/db"
-import { savedVideos } from "@/db/schema"
-import { savedCutoff } from "@/lib/saved"
+import { savedVideos, watchedVideos } from "@/db/schema"
+import { parseVideoId, savedCutoff } from "@/lib/saved"
+import { getAccessToken, ReauthRequiredError } from "@/lib/tokens"
+import { fetchVideosByIds, type Video } from "@/lib/youtube"
 
 const videoSchema = z.object({
   videoId: z.string().regex(/^[\w-]{1,20}$/),
@@ -40,6 +42,49 @@ export async function saveVideo(video: z.input<typeof videoSchema>) {
     })
 
   revalidatePath("/saved")
+}
+
+type SaveByUrlResult =
+  | { error: string }
+  | { videoId: string; title: string; alreadySaved: boolean; wasWatched: boolean }
+
+/** Errors are returned, not thrown, so their messages reach the client in production. */
+export async function saveVideoByUrl(input: string): Promise<SaveByUrlResult> {
+  const userId = await requireAuth()
+  const videoId = parseVideoId(z.string().max(2000).parse(input))
+  if (!videoId) return { error: "That doesn’t look like a YouTube video link." }
+
+  let video: Video | undefined
+  try {
+    ;[video] = await fetchVideosByIds(await getAccessToken(userId), [videoId])
+  } catch (err) {
+    if (err instanceof ReauthRequiredError) {
+      return { error: "Your Google session expired. Sign in again from Settings." }
+    }
+    console.error("save by link error:", err)
+    return { error: "Couldn’t look up that video. Please try again." }
+  }
+  if (!video) return { error: "That video is private, deleted, or doesn’t exist." }
+
+  const [existing] = await db
+    .select({ savedAt: savedVideos.savedAt })
+    .from(savedVideos)
+    .where(and(eq(savedVideos.userId, userId), eq(savedVideos.videoId, videoId)))
+
+  // The Saved tab hides watched videos, so saving one has to clear that mark.
+  const unwatched = await db
+    .delete(watchedVideos)
+    .where(and(eq(watchedVideos.userId, userId), eq(watchedVideos.videoId, videoId)))
+    .returning({ videoId: watchedVideos.videoId })
+
+  await saveVideo(video)
+
+  return {
+    videoId,
+    title: video.title,
+    alreadySaved: !unwatched.length && !!existing && existing.savedAt > savedCutoff(),
+    wasWatched: unwatched.length > 0,
+  }
 }
 
 export async function restoreVideo(videoId: string) {
