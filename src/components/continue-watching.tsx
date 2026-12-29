@@ -6,10 +6,11 @@ import { toast } from "sonner"
 import { clearProgress } from "@/actions/progress"
 import { VideoCard } from "@/components/video-card"
 import { VideoPlayerDialog } from "@/components/video-player-dialog"
+import { useSetProgress } from "@/components/video-progress"
 import { useWatched } from "@/hooks/use-watched"
 import type { Video } from "@/lib/youtube"
 
-export type ContinueItem = { video: Video; progress: number; updatedAt: number }
+export type ContinueItem = { video: Video; updatedAt: number }
 
 // A video watched again after being removed gets a new key, so it reappears.
 const itemKey = ({ video, updatedAt }: ContinueItem) => `${video.videoId}:${updatedAt}`
@@ -18,12 +19,14 @@ export function ContinueWatching({ items }: { items: ContinueItem[] }) {
   const { watchedSet, pendingIds, toggleWatched, markWatched } = useWatched()
   const [removed, setRemoved] = useState<Set<string>>(new Set())
   const [playing, setPlaying] = useState<Video | null>(null)
+  const setProgress = useSetProgress()
 
   function remove(item: ContinueItem) {
     setRemoved((prev) => new Set(prev).add(itemKey(item)))
     startTransition(async () => {
       try {
         await clearProgress(item.video.videoId)
+        setProgress(item.video.videoId, null)
       } catch {
         toast.error("Could not remove the video")
         setRemoved((prev) => {
@@ -51,7 +54,6 @@ export function ContinueWatching({ items }: { items: ContinueItem[] }) {
               <div key={item.video.videoId} className="relative grid flex-none w-56 grid-cols-1">
                 <VideoCard
                   video={item.video}
-                  progress={item.progress}
                   sizes="224px"
                   isPending={pendingIds.has(item.video.videoId)}
                   onToggleWatched={() => toggleWatched(item.video.videoId)}

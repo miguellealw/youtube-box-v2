@@ -7,6 +7,7 @@ import {
   formatViews,
   playInApp,
 } from "@/components/video-card"
+import { ProgressBar } from "@/components/video-progress"
 import type { Video } from "@/lib/youtube"
 
 export function VideoRow({
@@ -37,6 +38,7 @@ export function VideoRow({
             {badge}
           </span>
         )}
+        <ProgressBar videoId={video.videoId} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">

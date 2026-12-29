@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import { ExternalLink } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { clearProgress, getProgress, saveProgress } from "@/actions/progress"
-import { WATCHED_RATIO } from "@/lib/progress"
+import { useSetProgress } from "@/components/video-progress"
+import { MIN_RESUME_SECONDS, WATCHED_RATIO } from "@/lib/progress"
 import { cn } from "@/lib/utils"
 import type { Video } from "@/lib/youtube"
 
@@ -73,6 +74,7 @@ function Player({ video, onWatched }: { video: Video; onWatched: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const onWatchedRef = useRef(onWatched)
   const [error, setError] = useState<string | null>(null)
+  const setProgress = useSetProgress()
 
   useEffect(() => {
     onWatchedRef.current = onWatched
@@ -94,6 +96,7 @@ function Player({ video, onWatched }: { video: Video; onWatched: () => void }) {
       if (reported || video.liveStatus === "upcoming") return
       reported = true
       onWatchedRef.current()
+      setProgress(video.videoId, null)
       clearProgress(video.videoId).catch(() => {})
     }
 
@@ -101,6 +104,11 @@ function Player({ video, onWatched }: { video: Video; onWatched: () => void }) {
       // Nothing to resume for Shorts or finished videos.
       if (reported || video.isShort || duration <= 0) return
       lastSavedAt = Date.now()
+      // Mirrors what the server keeps, so thumbnails update without a refresh.
+      if (position >= MIN_RESUME_SECONDS) {
+        const fraction = position / duration
+        setProgress(video.videoId, fraction >= WATCHED_RATIO ? null : fraction)
+      }
       saveProgress(
         {
           videoId: video.videoId,
@@ -185,7 +193,7 @@ function Player({ video, onWatched }: { video: Video; onWatched: () => void }) {
     }
     // The other fields only describe this video.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [video.videoId, video.liveStatus])
+  }, [video.videoId, video.liveStatus, setProgress])
 
   return (
     <div

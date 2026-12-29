@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import { Bookmark, CheckCircle2, Circle } from "lucide-react"
+import { ProgressBar } from "@/components/video-progress"
 import { cn } from "@/lib/utils"
 import type { Video } from "@/lib/youtube"
 
@@ -187,7 +188,6 @@ export function VideoCard({
   onPlay,
   isSaved = false,
   onToggleSaved,
-  progress,
   sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
 }: {
   video: Video
@@ -197,8 +197,6 @@ export function VideoCard({
   onPlay?: () => void
   isSaved?: boolean
   onToggleSaved?: () => void
-  /** Fraction played, from 0 to 1 */
-  progress?: number
   sizes?: string
 }) {
   function handleToggleWatched(e: React.MouseEvent) {
@@ -248,11 +246,7 @@ export function VideoCard({
             {formatDuration(video.durationSeconds)}
           </span>
         )}
-        {progress !== undefined && (
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-white/30">
-            <div className="h-full bg-red-600" style={{ width: `${progress * 100}%` }} />
-          </div>
-        )}
+        <ProgressBar videoId={video.videoId} />
         <button
           type="button"
           onClick={handleToggleWatched}

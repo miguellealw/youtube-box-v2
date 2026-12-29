@@ -59,7 +59,6 @@ export default async function DashboardPage() {
             publishedAt: row.publishedAt,
             durationSeconds: row.durationSeconds,
           },
-          progress: row.positionSeconds / row.durationSeconds,
           updatedAt: row.updatedAt.getTime(),
         }))}
       />
