@@ -6,11 +6,11 @@ import { categories, categoryChannels, savedVideos, watchedVideos } from "@/db/s
 import { PullToRefresh } from "@/components/pull-to-refresh"
 import { SavedList, type SavedItem, type SavedTab } from "@/components/saved-list"
 import { buttonVariants } from "@/components/ui/button"
-import { cached, CACHE_KEYS, CACHE_TTL } from "@/lib/cache"
+import { lookUpThumbnails } from "@/lib/channel-thumbnails"
 import { daysLeft, SAVED_TTL_DAYS, savedCutoff } from "@/lib/saved"
 import { getAccessToken, ReauthRequiredError } from "@/lib/tokens"
 import { cn } from "@/lib/utils"
-import { fetchChannelThumbnails, fetchVideosByIds, type Video } from "@/lib/youtube"
+import { fetchVideosByIds, type Video } from "@/lib/youtube"
 
 const WATCHED_PAGE_SIZE = 48
 
@@ -71,21 +71,6 @@ async function watched(userId: string, page: number) {
     items: videos.map((video) => ({ video, daysLeft: undefined })),
     hasMore: rows.length > WATCHED_PAGE_SIZE,
     unavailable: ids.length - videos.length,
-  }
-}
-
-/** For channels in no category, whose avatar isn't stored. */
-async function lookUpThumbnails(userId: string, channelIds: string[]) {
-  if (!channelIds.length) return {}
-  const ids = [...new Set(channelIds)].sort()
-  try {
-    return await cached(CACHE_KEYS.channelThumbnails(ids), CACHE_TTL.channelThumbnails, async () =>
-      fetchChannelThumbnails(await getAccessToken(userId), ids)
-    )
-  } catch (err) {
-    // The list is still usable without avatars.
-    console.error("channel thumbnails error:", err)
-    return {}
   }
 }
 

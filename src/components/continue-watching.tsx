@@ -10,7 +10,7 @@ import { useSetProgress } from "@/components/video-progress"
 import { useWatched } from "@/hooks/use-watched"
 import type { Video } from "@/lib/youtube"
 
-export type ContinueItem = { video: Video; updatedAt: number }
+export type ContinueItem = { video: Video; updatedAt: number; channelThumbnail?: string }
 
 // A video watched again after being removed gets a new key, so it reappears.
 const itemKey = ({ video, updatedAt }: ContinueItem) => `${video.videoId}:${updatedAt}`
@@ -54,6 +54,7 @@ export function ContinueWatching({ items }: { items: ContinueItem[] }) {
               <div key={item.video.videoId} className="relative grid flex-none w-56 grid-cols-1">
                 <VideoCard
                   video={item.video}
+                  channelThumbnail={item.channelThumbnail}
                   sizes="224px"
                   isPending={pendingIds.has(item.video.videoId)}
                   onToggleWatched={() => toggleWatched(item.video.videoId)}

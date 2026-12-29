@@ -3,6 +3,7 @@ import { auth } from "@/auth"
 import { db } from "@/db"
 import { categories, categoryChannels, watchProgress } from "@/db/schema"
 import { desc, eq } from "drizzle-orm"
+import { lookUpThumbnails } from "@/lib/channel-thumbnails"
 import { ContinueWatching } from "@/components/continue-watching"
 import { DashboardCategoryGrid } from "@/components/dashboard-category-grid"
 import { buttonVariants } from "@/components/ui/button"
@@ -29,6 +30,18 @@ export default async function DashboardPage() {
       return acc
     },
     {}
+  )
+
+  const thumbnails: Record<string, string> = {}
+  for (const ch of allChannels) {
+    if (ch.channelThumbnail) thumbnails[ch.channelId] = ch.channelThumbnail
+  }
+  Object.assign(
+    thumbnails,
+    await lookUpThumbnails(
+      userId,
+      inProgress.map((row) => row.channelId).filter((id) => !thumbnails[id])
+    )
   )
 
   return (
@@ -60,6 +73,7 @@ export default async function DashboardPage() {
             durationSeconds: row.durationSeconds,
           },
           updatedAt: row.updatedAt.getTime(),
+          channelThumbnail: thumbnails[row.channelId],
         }))}
       />
 
