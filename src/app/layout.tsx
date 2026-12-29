@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 import { SessionProvider } from "next-auth/react"
 import { Toaster } from "@/components/ui/sonner"
 import { ThemeProvider } from "@/components/theme-provider"
+import { splashImages } from "@/lib/splash"
 import { cn } from "@/lib/utils"
 import "./globals.css"
 
@@ -19,7 +20,13 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "YouTube Box",
   description: "Watch YouTube with intention: your subscriptions in feeds you design, without the algorithm",
-  appleWebApp: { title: "YouTube Box", capable: true },
+  appleWebApp: {
+    title: "YouTube Box",
+    capable: true,
+    startupImage: splashImages.map(({ file, media }) => ({ url: `/splash/${file}`, media })),
+  },
+  // Next only emits mobile-web-app-capable; iOS needs this one to show startup images.
+  other: { "apple-mobile-web-app-capable": "yes" },
 }
 
 export const viewport: Viewport = {
