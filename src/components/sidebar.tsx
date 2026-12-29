@@ -2,9 +2,11 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import { Bookmark, LayoutDashboard, Pin, Plus, Settings, Settings2, Tv, Search } from "lucide-react"
 import { useDroppable } from "@dnd-kit/core"
+import { toast } from "sonner"
+import { setCategoryPinned } from "@/actions/categories"
 import { cn } from "@/lib/utils"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Input } from "@/components/ui/input"
@@ -32,6 +34,18 @@ function CategoryNavRow({ category }: { category: SidebarCategory }) {
   const pathname = usePathname()
   const href = `/categories/${category.id}`
   const active = pathname === href || pathname.startsWith(`${href}/`)
+  const isPinned = category.pinnedPosition !== null
+  const [pending, startTransition] = useTransition()
+
+  function togglePin() {
+    startTransition(async () => {
+      try {
+        await setCategoryPinned(category.id, !isPinned)
+      } catch {
+        toast.error(isPinned ? "Could not unpin the category" : "Could not pin the category")
+      }
+    })
+  }
 
   const { setNodeRef, isOver } = useDroppable({
     id: `category-drop-${category.id}`,
@@ -46,14 +60,14 @@ function CategoryNavRow({ category }: { category: SidebarCategory }) {
     <div
       ref={setNodeRef}
       className={cn(
-        "rounded-lg transition-colors",
+        "group relative rounded-lg transition-colors",
         isOver && "bg-primary/12 ring-2 ring-primary/40 ring-inset"
       )}
     >
       <Link
         href={href}
         className={cn(
-          "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+          "flex items-center gap-3 rounded-lg py-2 pl-3 pr-9 text-sm font-medium transition-colors",
           active
             ? "bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-sidebar-border/80"
             : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
@@ -61,10 +75,22 @@ function CategoryNavRow({ category }: { category: SidebarCategory }) {
       >
         <span className="text-sm leading-none shrink-0">{category.emoji ?? "📁"}</span>
         <span className="truncate">{category.name}</span>
-        {category.pinnedPosition !== null && (
-          <Pin aria-label="Pinned" className="ml-auto h-3 w-3 shrink-0 opacity-60" />
-        )}
       </Link>
+      <button
+        type="button"
+        onClick={togglePin}
+        disabled={pending}
+        aria-pressed={isPinned}
+        aria-label={`${isPinned ? "Unpin" : "Pin"} ${category.name}`}
+        title={isPinned ? "Unpin" : "Pin"}
+        className={cn(
+          "absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-opacity hover:bg-muted hover:text-foreground disabled:opacity-40",
+          !isPinned &&
+            "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60"
+        )}
+      >
+        <Pin className={cn("h-3.5 w-3.5", isPinned && "fill-current")} />
+      </button>
     </div>
   )
 }
