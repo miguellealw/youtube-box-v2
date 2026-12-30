@@ -52,7 +52,12 @@ export async function saveVideo(video: z.input<typeof videoSchema>) {
 
 type SaveByUrlResult =
   | { error: string }
-  | { videoId: string; title: string; alreadySaved: boolean; wasWatched: boolean }
+  | {
+      videoId: string
+      title: string
+      alreadySaved: boolean
+      wasWatched: boolean
+    }
 
 /** Errors are returned, not thrown, so their messages reach the client in production. */
 export async function saveVideoByUrl(input: string): Promise<SaveByUrlResult> {
@@ -65,22 +70,29 @@ export async function saveVideoByUrl(input: string): Promise<SaveByUrlResult> {
     ;[video] = await fetchVideosByIds(await getAccessToken(userId), [videoId])
   } catch (err) {
     if (err instanceof ReauthRequiredError) {
-      return { error: "Your Google session expired. Sign in again from Settings." }
+      return {
+        error: "Your Google session expired. Sign in again from Settings.",
+      }
     }
     console.error("save by link error:", err)
     return { error: "Couldn’t look up that video. Please try again." }
   }
-  if (!video) return { error: "That video is private, deleted, or doesn’t exist." }
+  if (!video)
+    return { error: "That video is private, deleted, or doesn’t exist." }
 
   const [existing] = await db
     .select({ savedAt: savedVideos.savedAt })
     .from(savedVideos)
-    .where(and(eq(savedVideos.userId, userId), eq(savedVideos.videoId, videoId)))
+    .where(
+      and(eq(savedVideos.userId, userId), eq(savedVideos.videoId, videoId)),
+    )
 
   // The Saved tab hides watched videos, so saving one has to clear that mark.
   const unwatched = await db
     .delete(watchedVideos)
-    .where(and(eq(watchedVideos.userId, userId), eq(watchedVideos.videoId, videoId)))
+    .where(
+      and(eq(watchedVideos.userId, userId), eq(watchedVideos.videoId, videoId)),
+    )
     .returning({ videoId: watchedVideos.videoId })
 
   await saveVideo(video)
@@ -88,7 +100,8 @@ export async function saveVideoByUrl(input: string): Promise<SaveByUrlResult> {
   return {
     videoId,
     title: video.title,
-    alreadySaved: !unwatched.length && !!existing && existing.savedAt > savedCutoff(),
+    alreadySaved:
+      !unwatched.length && !!existing && existing.savedAt > savedCutoff(),
     wasWatched: unwatched.length > 0,
   }
 }
@@ -99,7 +112,9 @@ export async function restoreVideo(videoId: string) {
   await db
     .update(savedVideos)
     .set({ savedAt: new Date() })
-    .where(and(eq(savedVideos.userId, userId), eq(savedVideos.videoId, videoId)))
+    .where(
+      and(eq(savedVideos.userId, userId), eq(savedVideos.videoId, videoId)),
+    )
 
   revalidatePath("/saved")
 }
@@ -110,7 +125,9 @@ export async function unsaveVideo(videoId: string) {
 
   const [row] = await db
     .delete(savedVideos)
-    .where(and(eq(savedVideos.userId, userId), eq(savedVideos.videoId, videoId)))
+    .where(
+      and(eq(savedVideos.userId, userId), eq(savedVideos.videoId, videoId)),
+    )
     .returning()
 
   revalidatePath("/saved")

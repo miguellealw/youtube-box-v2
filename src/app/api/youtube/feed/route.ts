@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { db } from "@/db"
-import { categories, categoryChannels, watchedVideos, savedVideos } from "@/db/schema"
+import {
+  categories,
+  categoryChannels,
+  watchedVideos,
+  savedVideos,
+} from "@/db/schema"
 import { eq, and, inArray, gt } from "drizzle-orm"
 import { getAccessToken, ReauthRequiredError } from "@/lib/tokens"
 import { fetchUploadsPlaylistId, fetchRecentVideos } from "@/lib/youtube"
@@ -24,7 +29,8 @@ function publishedTimestamp(iso: string): number {
 }
 
 function compareByUploadTime(a: Video, b: Video): number {
-  const dt = publishedTimestamp(b.publishedAt) - publishedTimestamp(a.publishedAt)
+  const dt =
+    publishedTimestamp(b.publishedAt) - publishedTimestamp(a.publishedAt)
   if (dt !== 0) return dt
   return a.videoId.localeCompare(b.videoId)
 }
@@ -37,7 +43,10 @@ export async function GET(request: NextRequest) {
 
   const categoryId = request.nextUrl.searchParams.get("categoryId")
   if (!categoryId) {
-    return NextResponse.json({ error: "categoryId is required" }, { status: 400 })
+    return NextResponse.json(
+      { error: "categoryId is required" },
+      { status: 400 },
+    )
   }
 
   const userId = session.user.id
@@ -72,12 +81,12 @@ export async function GET(request: NextRequest) {
             const uploadsId = await cached(
               CACHE_KEYS.uploadsPlaylist(ch.channelId),
               CACHE_TTL.uploadsPlaylist,
-              () => fetchUploadsPlaylistId(accessToken, ch.channelId)
+              () => fetchUploadsPlaylistId(accessToken, ch.channelId),
             )
             const videos = await fetchRecentVideos(accessToken, uploadsId)
             allVideos.push(...videos)
           }),
-          5  // max concurrent channel fetches
+          5, // max concurrent channel fetches
         )
 
         const longForm = allVideos
@@ -94,12 +103,16 @@ export async function GET(request: NextRequest) {
             (v) =>
               !v.isShort &&
               v.liveStatus !== "upcoming" &&
-              publishedTimestamp(v.publishedAt) >= popularCutoff
+              publishedTimestamp(v.publishedAt) >= popularCutoff,
           )
-          .sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0) || compareByUploadTime(a, b))
+          .sort(
+            (a, b) =>
+              (b.viewCount ?? 0) - (a.viewCount ?? 0) ||
+              compareByUploadTime(a, b),
+          )
           .slice(0, MAX_POPULAR_VIDEOS)
         return { videos: [...longForm, ...shorts], popular }
-      }
+      },
     )
 
     const videoIds = [...new Set([...videos, ...popular].map((v) => v.videoId))]
@@ -110,8 +123,8 @@ export async function GET(request: NextRequest) {
           .where(
             and(
               eq(watchedVideos.userId, userId),
-              inArray(watchedVideos.videoId, videoIds)
-            )
+              inArray(watchedVideos.videoId, videoIds),
+            ),
           )
       : []
 
@@ -123,8 +136,8 @@ export async function GET(request: NextRequest) {
             and(
               eq(savedVideos.userId, userId),
               inArray(savedVideos.videoId, videoIds),
-              gt(savedVideos.savedAt, savedCutoff())
-            )
+              gt(savedVideos.savedAt, savedCutoff()),
+            ),
           )
       : []
 
@@ -136,15 +149,9 @@ export async function GET(request: NextRequest) {
     })
   } catch (err) {
     if (err instanceof ReauthRequiredError) {
-      return NextResponse.json(
-        { error: "reauth_required" },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: "reauth_required" }, { status: 401 })
     }
     console.error("feed route error:", err)
-    return NextResponse.json(
-      { error: "Failed to fetch feed" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to fetch feed" }, { status: 500 })
   }
 }

@@ -18,7 +18,12 @@ const compact = new Intl.NumberFormat("en", { notation: "compact" })
 function Avatar({ src }: { src?: string | null }) {
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" referrerPolicy="no-referrer" className="size-12 shrink-0 rounded-full object-cover" />
+    <img
+      src={src}
+      alt=""
+      referrerPolicy="no-referrer"
+      className="size-12 shrink-0 rounded-full object-cover"
+    />
   ) : (
     <div className="size-12 shrink-0 rounded-full bg-muted" />
   )
@@ -27,29 +32,42 @@ function Avatar({ src }: { src?: string | null }) {
 async function YouTubeChannel({ userId }: { userId: string }) {
   let channel: MyChannel | null
   try {
-    channel = await cached(CACHE_KEYS.myChannel(userId), CACHE_TTL.myChannel, async () =>
-      fetchMyChannel(await getAccessToken(userId))
+    channel = await cached(
+      CACHE_KEYS.myChannel(userId),
+      CACHE_TTL.myChannel,
+      async () => fetchMyChannel(await getAccessToken(userId)),
     )
   } catch (err) {
     if (err instanceof ReauthRequiredError) {
       return (
         <form action={reconnectGoogleAction} className="space-y-3">
           <p className="text-muted-foreground">Your Google session expired.</p>
-          <Button type="submit" variant="outline">Sign in again</Button>
+          <Button type="submit" variant="outline">
+            Sign in again
+          </Button>
         </form>
       )
     }
     console.error("settings channel error:", err)
-    return <p className="text-muted-foreground">Couldn’t load your YouTube channel.</p>
+    return (
+      <p className="text-muted-foreground">
+        Couldn’t load your YouTube channel.
+      </p>
+    )
   }
 
   if (!channel) {
-    return <p className="text-muted-foreground">This Google account has no YouTube channel.</p>
+    return (
+      <p className="text-muted-foreground">
+        This Google account has no YouTube channel.
+      </p>
+    )
   }
 
   const details = [
     channel.handle,
-    channel.subscriberCount && `${compact.format(Number(channel.subscriberCount))} subscribers`,
+    channel.subscriberCount &&
+      `${compact.format(Number(channel.subscriberCount))} subscribers`,
     `${compact.format(Number(channel.videoCount))} videos`,
   ].filter(Boolean)
 
@@ -79,7 +97,9 @@ export default async function SettingsPage() {
     <div className="space-y-6 max-w-3xl w-full">
       <div>
         <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-muted-foreground text-sm mt-1">Your account and preferences.</p>
+        <p className="text-muted-foreground text-sm mt-1">
+          Your account and preferences.
+        </p>
       </div>
 
       <Card>
@@ -129,10 +149,15 @@ export default async function SettingsPage() {
           <CardTitle>Categories</CardTitle>
         </CardHeader>
         <CardContent>
-          <Link href="/categories" className="flex items-center justify-between gap-4">
+          <Link
+            href="/categories"
+            className="flex items-center justify-between gap-4"
+          >
             <span className="min-w-0">
               <span className="block font-medium">Manage categories</span>
-              <span className="block text-muted-foreground">Create, edit, and delete categories.</span>
+              <span className="block text-muted-foreground">
+                Create, edit, and delete categories.
+              </span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           </Link>

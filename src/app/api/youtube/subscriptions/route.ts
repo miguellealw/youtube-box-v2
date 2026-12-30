@@ -20,20 +20,17 @@ export async function GET(request: NextRequest) {
     const page = await cached(
       CACHE_KEYS.subscriptionPage(userId, cacheToken),
       CACHE_TTL.subscriptions,
-      () => fetchSubscriptionPage(accessToken, rawToken ?? undefined)
+      () => fetchSubscriptionPage(accessToken, rawToken ?? undefined),
     )
     return NextResponse.json(page)
   } catch (err) {
     if (err instanceof ReauthRequiredError) {
-      return NextResponse.json(
-        { error: "reauth_required" },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: "reauth_required" }, { status: 401 })
     }
     console.error("subscriptions route error:", err)
     return NextResponse.json(
       { error: "Failed to fetch subscriptions" },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }

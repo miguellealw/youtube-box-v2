@@ -1,11 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import {
-  formatDuration,
-  formatViews,
-  playInApp,
-} from "@/components/video-card"
+import { formatDuration, formatViews, playInApp } from "@/components/video-card"
 import { ProgressBar } from "@/components/video-progress"
 import type { Video } from "@/lib/youtube"
 
@@ -26,13 +22,20 @@ export function VideoRow({
   const badge =
     video.liveStatus === "live"
       ? "LIVE"
-      : video.durationSeconds !== undefined && formatDuration(video.durationSeconds)
+      : video.durationSeconds !== undefined &&
+        formatDuration(video.durationSeconds)
 
   return (
     <li className="group relative flex gap-3 rounded-xl p-2 transition-colors hover:bg-muted/50 sm:gap-4">
       <div className="relative aspect-video w-32 shrink-0 self-start overflow-hidden rounded-lg bg-muted sm:w-44">
         {video.thumbnail && (
-          <Image src={video.thumbnail} alt="" fill sizes="176px" className="object-cover" />
+          <Image
+            src={video.thumbnail}
+            alt=""
+            fill
+            sizes="176px"
+            className="object-cover"
+          />
         )}
         {badge && (
           <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-0.5 text-[11px] font-medium leading-none text-white tabular-nums">
@@ -66,14 +69,18 @@ export function VideoRow({
           <p className="truncate">{video.channelName}</p>
         </div>
         {video.viewCount !== undefined && (
-          <p className="text-xs text-muted-foreground">{formatViews(video.viewCount)}</p>
+          <p className="text-xs text-muted-foreground">
+            {formatViews(video.viewCount)}
+          </p>
         )}
         <div className="mt-1 flex flex-wrap items-center gap-1.5 [&>a]:relative [&>a]:z-10">
           {children}
         </div>
       </div>
 
-      <div className="relative z-10 flex shrink-0 flex-col gap-1 self-start">{actions}</div>
+      <div className="relative z-10 flex shrink-0 flex-col gap-1 self-start">
+        {actions}
+      </div>
     </li>
   )
 }

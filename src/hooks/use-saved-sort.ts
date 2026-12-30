@@ -30,6 +30,10 @@ function setSavedSort(value: SavedSort) {
 
 /** Remembered in this browser. */
 export function useSavedSort() {
-  const sort = useSyncExternalStore(subscribe, read, (): SavedSort => "expiring")
+  const sort = useSyncExternalStore(
+    subscribe,
+    read,
+    (): SavedSort => "expiring",
+  )
   return [sort, setSavedSort] as const
 }

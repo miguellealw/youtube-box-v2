@@ -14,7 +14,11 @@ export default function Loading() {
       name: s.name,
       categories: categories.filter((c) => c.sectionId === s.id),
     })),
-    { id: "other", name: "Other", categories: categories.filter((c) => c.sectionId === null) },
+    {
+      id: "other",
+      name: "Other",
+      categories: categories.filter((c) => c.sectionId === null),
+    },
   ].filter((g) => g.categories.length > 0 || g.id !== "other")
 
   return (
@@ -50,8 +54,13 @@ export default function Loading() {
               )}
               <ul className="space-y-2">
                 {group.categories.map((category) => (
-                  <li key={category.id} className="flex items-center gap-4 rounded-lg border p-4">
-                    <span className="text-lg leading-none shrink-0">{category.emoji ?? "📁"}</span>
+                  <li
+                    key={category.id}
+                    className="flex items-center gap-4 rounded-lg border p-4"
+                  >
+                    <span className="text-lg leading-none shrink-0">
+                      {category.emoji ?? "📁"}
+                    </span>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium">{category.name}</p>
                       {category.description && (

@@ -175,19 +175,21 @@ export function SubscriptionList({
             .then(({ items: newItems, nextPageToken }) => {
               setArrivedIds(new Set(newItems.map((s) => s.channelId)))
               setItems((prev) =>
-                dedupeSubscriptionsByChannelId([...prev, ...newItems])
+                dedupeSubscriptionsByChannelId([...prev, ...newItems]),
               )
               setNextPageToken(nextPageToken)
               nextTokenRef.current = nextPageToken
             })
-            .catch(() => setError("Failed to load more. Please scroll up and try again."))
+            .catch(() =>
+              setError("Failed to load more. Please scroll up and try again."),
+            )
             .finally(() => {
               loadingMoreRef.current = false
               setLoadingMore(false)
             })
         }
       },
-      { rootMargin: "200px" }
+      { rootMargin: "200px" },
     )
 
     observer.observe(sentinel)
@@ -207,7 +209,9 @@ export function SubscriptionList({
       while (token && !cancelled) {
         const page = await loadPage(token)
         if (cancelled) break
-        setItems((prev) => dedupeSubscriptionsByChannelId([...prev, ...page.items]))
+        setItems((prev) =>
+          dedupeSubscriptionsByChannelId([...prev, ...page.items]),
+        )
         token = page.nextPageToken
         nextTokenRef.current = page.nextPageToken
         setNextPageToken(page.nextPageToken)
@@ -215,13 +219,17 @@ export function SubscriptionList({
     }
 
     fetchAll()
-      .catch(() => { if (!cancelled) setError("Failed to load all subscriptions for search.") })
+      .catch(() => {
+        if (!cancelled) setError("Failed to load all subscriptions for search.")
+      })
       .finally(() => {
         fetchingAllRef.current = false
         setFetchingAll(false)
       })
 
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [search, loadPage])
 
   useEffect(() => {
@@ -243,16 +251,19 @@ export function SubscriptionList({
   }, [])
 
   const filtered = items.filter((s) =>
-    s.channelName.toLowerCase().includes(search.toLowerCase())
+    s.channelName.toLowerCase().includes(search.toLowerCase()),
   )
 
   if (error) {
     if (error === "reauth_required") {
       return (
         <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm">
-          <p className="font-medium text-destructive">YouTube access has expired</p>
+          <p className="font-medium text-destructive">
+            YouTube access has expired
+          </p>
           <p className="mt-1 text-muted-foreground">
-            Your YouTube connection needs to be renewed. Please sign out and sign back in.
+            Your YouTube connection needs to be renewed. Please sign out and
+            sign back in.
           </p>
           <form action={signOutAction} className="mt-3">
             <button
@@ -281,7 +292,7 @@ export function SubscriptionList({
         className={cn(
           "sticky top-12 md:top-0 z-30 transition-[top] duration-200 max-md:group-data-[header-hidden]/scroll:top-0 -mx-4 px-4 pb-3 pt-4 md:-mx-6 md:px-6 md:pt-5",
           "mb-4 bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/80",
-          "border-b border-border/80"
+          "border-b border-border/80",
         )}
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -338,103 +349,108 @@ export function SubscriptionList({
 
       <ul className={listClass}>
         {initialLoading
-          ? Array.from({ length: 8 }).map((_, i) => <ChannelSkeletonCmp key={i} />)
+          ? Array.from({ length: 8 }).map((_, i) => (
+              <ChannelSkeletonCmp key={i} />
+            ))
           : filtered.length === 0
-          ? null
-          : filtered.map((sub) =>
-              layout === "grid" ? (
-                <li
-                  key={sub.channelId}
-                  className={cn(
-                    "relative flex flex-col items-center overflow-visible rounded-lg border pt-11 pb-3 px-3 gap-2 text-center",
-                    arrivedIds.has(sub.channelId) && "animate-in fade-in-0 duration-300"
-                  )}
-                >
-                  <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex w-full items-start justify-end gap-2 px-1 md:justify-between [&>*]:pointer-events-auto">
+            ? null
+            : filtered.map((sub) =>
+                layout === "grid" ? (
+                  <li
+                    key={sub.channelId}
+                    className={cn(
+                      "relative flex flex-col items-center overflow-visible rounded-lg border pt-11 pb-3 px-3 gap-2 text-center",
+                      arrivedIds.has(sub.channelId) &&
+                        "animate-in fade-in-0 duration-300",
+                    )}
+                  >
+                    <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex w-full items-start justify-end gap-2 px-1 md:justify-between [&>*]:pointer-events-auto">
+                      <DraggableGrip subscription={sub} />
+                      <AssignChannelDialog
+                        subscription={sub}
+                        categories={categories}
+                        assignedCategoryIds={assignedMap[sub.channelId] ?? []}
+                        triggerVariant="compact"
+                      />
+                    </div>
+                    <ChannelInfoDialog
+                      subscription={sub}
+                      categories={categories}
+                      assignedCategoryIds={assignedMap[sub.channelId] ?? []}
+                    >
+                      <div className="shrink-0 cursor-pointer">
+                        {sub.channelThumbnail ? (
+                          <Image
+                            src={sub.channelThumbnail}
+                            alt={sub.channelName}
+                            width={56}
+                            height={56}
+                            className="rounded-full hover:opacity-80 transition-opacity"
+                          />
+                        ) : (
+                          <div className="h-14 w-14 rounded-full bg-muted" />
+                        )}
+                      </div>
+                      <div className="min-w-0 w-full">
+                        <span className="font-medium text-sm line-clamp-2 hover:underline cursor-pointer">
+                          {sub.channelName}
+                        </span>
+                        {sub.subscriberCount && (
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {formatSubscriberCount(sub.subscriberCount)} subs
+                          </p>
+                        )}
+                      </div>
+                    </ChannelInfoDialog>
+                  </li>
+                ) : (
+                  <li
+                    key={sub.channelId}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg border p-3",
+                      arrivedIds.has(sub.channelId) &&
+                        "animate-in fade-in-0 duration-300",
+                    )}
+                  >
                     <DraggableGrip subscription={sub} />
+                    <ChannelInfoDialog
+                      subscription={sub}
+                      categories={categories}
+                      assignedCategoryIds={assignedMap[sub.channelId] ?? []}
+                    >
+                      <div className="shrink-0 cursor-pointer">
+                        {sub.channelThumbnail ? (
+                          <Image
+                            src={sub.channelThumbnail}
+                            alt={sub.channelName}
+                            width={40}
+                            height={40}
+                            className="size-10 rounded-full hover:opacity-80 transition-opacity"
+                          />
+                        ) : (
+                          <div className="h-10 w-10 rounded-full bg-muted" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="font-medium text-sm truncate hover:underline block cursor-pointer">
+                          {sub.channelName}
+                        </span>
+                        {sub.subscriberCount && (
+                          <p className="text-xs text-muted-foreground">
+                            {formatSubscriberCount(sub.subscriberCount)}{" "}
+                            subscribers
+                          </p>
+                        )}
+                      </div>
+                    </ChannelInfoDialog>
                     <AssignChannelDialog
                       subscription={sub}
                       categories={categories}
                       assignedCategoryIds={assignedMap[sub.channelId] ?? []}
-                      triggerVariant="compact"
                     />
-                  </div>
-                  <ChannelInfoDialog
-                    subscription={sub}
-                    categories={categories}
-                    assignedCategoryIds={assignedMap[sub.channelId] ?? []}
-                  >
-                    <div className="shrink-0 cursor-pointer">
-                      {sub.channelThumbnail ? (
-                        <Image
-                          src={sub.channelThumbnail}
-                          alt={sub.channelName}
-                          width={56}
-                          height={56}
-                          className="rounded-full hover:opacity-80 transition-opacity"
-                        />
-                      ) : (
-                        <div className="h-14 w-14 rounded-full bg-muted" />
-                      )}
-                    </div>
-                    <div className="min-w-0 w-full">
-                      <span className="font-medium text-sm line-clamp-2 hover:underline cursor-pointer">
-                        {sub.channelName}
-                      </span>
-                      {sub.subscriberCount && (
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {formatSubscriberCount(sub.subscriberCount)} subs
-                        </p>
-                      )}
-                    </div>
-                  </ChannelInfoDialog>
-                </li>
-              ) : (
-                <li
-                  key={sub.channelId}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg border p-3",
-                    arrivedIds.has(sub.channelId) && "animate-in fade-in-0 duration-300"
-                  )}
-                >
-                  <DraggableGrip subscription={sub} />
-                  <ChannelInfoDialog
-                    subscription={sub}
-                    categories={categories}
-                    assignedCategoryIds={assignedMap[sub.channelId] ?? []}
-                  >
-                    <div className="shrink-0 cursor-pointer">
-                      {sub.channelThumbnail ? (
-                        <Image
-                          src={sub.channelThumbnail}
-                          alt={sub.channelName}
-                          width={40}
-                          height={40}
-                          className="size-10 rounded-full hover:opacity-80 transition-opacity"
-                        />
-                      ) : (
-                        <div className="h-10 w-10 rounded-full bg-muted" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <span className="font-medium text-sm truncate hover:underline block cursor-pointer">
-                        {sub.channelName}
-                      </span>
-                      {sub.subscriberCount && (
-                        <p className="text-xs text-muted-foreground">
-                          {formatSubscriberCount(sub.subscriberCount)} subscribers
-                        </p>
-                      )}
-                    </div>
-                  </ChannelInfoDialog>
-                  <AssignChannelDialog
-                    subscription={sub}
-                    categories={categories}
-                    assignedCategoryIds={assignedMap[sub.channelId] ?? []}
-                  />
-                </li>
-              )
-            )}
+                  </li>
+                ),
+              )}
 
         {!initialLoading && search === "" && filtered.length === 0 && (
           <li className="text-sm text-muted-foreground py-4 text-center col-span-full">

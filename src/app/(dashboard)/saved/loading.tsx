@@ -4,7 +4,9 @@ export default function Loading() {
   return (
     <div data-route-loading className="mx-auto w-full max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Saved for later</h1>
+        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
+          Saved for later
+        </h1>
         <Skeleton className="mt-1.5 h-5 w-full max-w-sm" />
       </div>
       <div className="flex gap-2">

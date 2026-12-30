@@ -9,7 +9,10 @@ import { PRESET_EMOJIS, getEmojiForCategory } from "@/lib/emoji"
 import type { Category } from "@/db/schema"
 
 type ActionResult = { success: false; error: string } | undefined
-type ActionFn = (prevState: ActionResult, formData: FormData) => Promise<ActionResult>
+type ActionFn = (
+  prevState: ActionResult,
+  formData: FormData,
+) => Promise<ActionResult>
 
 export function CategoryForm({
   action,
@@ -22,7 +25,7 @@ export function CategoryForm({
 }) {
   const [state, formAction, pending] = useActionState(action, undefined)
   const [selectedEmoji, setSelectedEmoji] = useState<string>(
-    category?.emoji ?? getEmojiForCategory(category?.name ?? "") ?? "📁"
+    category?.emoji ?? getEmojiForCategory(category?.name ?? "") ?? "📁",
   )
 
   return (
@@ -37,7 +40,8 @@ export function CategoryForm({
           required
           maxLength={50}
           onChange={(e) => {
-            if (!category) setSelectedEmoji(getEmojiForCategory(e.target.value) ?? "📁")
+            if (!category)
+              setSelectedEmoji(getEmojiForCategory(e.target.value) ?? "📁")
           }}
         />
       </div>
@@ -64,7 +68,7 @@ export function CategoryForm({
               onClick={() => setSelectedEmoji(e)}
               className={cn(
                 "flex h-9 w-9 items-center justify-center rounded-md text-lg transition-colors hover:bg-muted",
-                selectedEmoji === e && "ring-2 ring-foreground bg-muted"
+                selectedEmoji === e && "ring-2 ring-foreground bg-muted",
               )}
             >
               {e}

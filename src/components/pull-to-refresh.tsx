@@ -17,7 +17,10 @@ export function PullToRefresh() {
 
   useEffect(() => {
     let scroller = ref.current?.parentElement
-    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
+    while (
+      scroller &&
+      !/auto|scroll/.test(getComputedStyle(scroller).overflowY)
+    ) {
       scroller = scroller.parentElement
     }
     if (!scroller) return
@@ -75,9 +78,12 @@ export function PullToRefresh() {
       role="status"
       className={cn(
         "pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+3.5rem)] z-20 rounded-full border bg-background p-2 shadow-md",
-        offset === 0 && "invisible"
+        offset === 0 && "invisible",
       )}
-      style={{ translate: `-50% ${offset / 2}px`, opacity: Math.min(offset / THRESHOLD, 1) }}
+      style={{
+        translate: `-50% ${offset / 2}px`,
+        opacity: Math.min(offset / THRESHOLD, 1),
+      }}
     >
       <Loader2
         className={cn("size-5", isPending && "animate-spin")}

@@ -1,13 +1,7 @@
 import { auth, signIn } from "@/auth"
 import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import {
-  FolderOpen,
-  Play,
-  Eye,
-  ArrowRight,
-  Shield,
-} from "lucide-react"
+import { FolderOpen, Play, Eye, ArrowRight, Shield } from "lucide-react"
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -77,7 +71,8 @@ const steps = [
   {
     number: "1",
     title: "Sign in",
-    description: "Connect your Google account. We only read your subscriptions.",
+    description:
+      "Connect your Google account. We only read your subscriptions.",
   },
   {
     number: "2",
@@ -87,7 +82,8 @@ const steps = [
   {
     number: "3",
     title: "Watch with intention",
-    description: "Open a feed, pick what you came for, and get on with your day.",
+    description:
+      "Open a feed, pick what you came for, and get on with your day.",
   },
 ]
 
@@ -115,8 +111,7 @@ export default async function LandingPage() {
       {/* Hero */}
       <section className="relative z-10 flex flex-col items-center text-center px-6 pt-16 pb-20 md:pt-24 md:pb-28">
         <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-balance max-w-2xl">
-          YouTube,{" "}
-          <span className="text-primary">without the algorithm</span>
+          YouTube, <span className="text-primary">without the algorithm</span>
         </h1>
         <p className="mt-5 text-muted-foreground text-lg md:text-xl leading-relaxed max-w-xl text-pretty">
           A cleaner, more intentional way to watch. Just the channels you chose,
@@ -159,7 +154,7 @@ export default async function LandingPage() {
                         key={i}
                         className="size-5 rounded-full bg-muted ring-2 ring-background"
                       />
-                    )
+                    ),
                   )}
                 </div>
               </div>

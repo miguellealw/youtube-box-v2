@@ -18,7 +18,7 @@ const popupClassName = cn(
   "max-sm:inset-x-0 max-sm:bottom-(--keyboard-inset,0px) max-sm:max-h-[calc(100dvh-var(--keyboard-inset,0px)-env(safe-area-inset-top,0px)-max(0.5rem,4.5rem-var(--keyboard-inset,0px)))] max-sm:w-full max-sm:max-w-full max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:rounded-t-2xl max-sm:rounded-b-none",
   "max-sm:[--sheet-pb:calc(1rem+max(0px,env(safe-area-inset-bottom,0px)-var(--keyboard-inset,0px)))] max-sm:pb-(--sheet-pb)",
   "max-sm:duration-250 max-sm:ease-out max-sm:data-open:slide-in-from-bottom max-sm:data-closed:slide-out-to-bottom",
-  "sm:top-1/2 sm:left-1/2 sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:data-open:fade-in-0 sm:data-open:zoom-in-95 sm:data-closed:fade-out-0 sm:data-closed:zoom-out-95"
+  "sm:top-1/2 sm:left-1/2 sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:data-open:fade-in-0 sm:data-open:zoom-in-95 sm:data-closed:fade-out-0 sm:data-closed:zoom-out-95",
 )
 
 function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
@@ -97,8 +97,7 @@ function DialogContent({
               />
             }
           >
-            <XIcon
-            />
+            <XIcon />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
@@ -130,7 +129,7 @@ function DialogFooter({
       data-slot="dialog-footer"
       className={cn(
         "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 max-sm:-mb-(--sheet-pb) max-sm:rounded-b-none max-sm:pb-(--sheet-pb) sm:flex-row sm:justify-end",
-        className
+        className,
       )}
       {...props}
     >
@@ -150,7 +149,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
       data-slot="dialog-title"
       className={cn(
         "font-heading text-base leading-none font-medium",
-        className
+        className,
       )}
       {...props}
     />
@@ -166,7 +165,7 @@ function DialogDescription({
       data-slot="dialog-description"
       className={cn(
         "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
-        className
+        className,
       )}
       {...props}
     />

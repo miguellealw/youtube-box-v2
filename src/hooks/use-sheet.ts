@@ -55,6 +55,6 @@ export function useSheetOpen() {
   return useSyncExternalStore(
     subscribe,
     () => openDialogs > 0 && window.matchMedia(SHEET_QUERY).matches,
-    () => false
+    () => false,
   )
 }

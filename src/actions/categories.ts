@@ -48,7 +48,10 @@ export async function createCategory(_prevState: unknown, formData: FormData) {
     })
   } catch (err: unknown) {
     if (err instanceof Error && err.message.includes("unique")) {
-      return { success: false as const, error: "A category with that name already exists" }
+      return {
+        success: false as const,
+        error: "A category with that name already exists",
+      }
     }
     return { success: false as const, error: "Failed to create category" }
   }
@@ -62,7 +65,9 @@ export async function createCategory(_prevState: unknown, formData: FormData) {
 export async function createCategoryQuick(input: {
   name: string
   emoji?: string
-}): Promise<{ success: true; category: Category } | { success: false; error: string }> {
+}): Promise<
+  { success: true; category: Category } | { success: false; error: string }
+> {
   const userId = await requireAuth()
 
   const parsed = quickCreateSchema.safeParse({
@@ -92,13 +97,20 @@ export async function createCategoryQuick(input: {
     return { success: true as const, category }
   } catch (err: unknown) {
     if (err instanceof Error && err.message.includes("unique")) {
-      return { success: false as const, error: "A category with that name already exists" }
+      return {
+        success: false as const,
+        error: "A category with that name already exists",
+      }
     }
     return { success: false as const, error: "Failed to create category" }
   }
 }
 
-export async function updateCategory(categoryId: string, _prevState: unknown, formData: FormData) {
+export async function updateCategory(
+  categoryId: string,
+  _prevState: unknown,
+  formData: FormData,
+) {
   const userId = await requireAuth()
 
   const parsed = categorySchema.safeParse({
@@ -163,7 +175,12 @@ export async function movePinnedCategory(categoryId: string, offset: -1 | 1) {
       await tx
         .select({ id: categories.id })
         .from(categories)
-        .where(and(eq(categories.userId, userId), isNotNull(categories.pinnedPosition)))
+        .where(
+          and(
+            eq(categories.userId, userId),
+            isNotNull(categories.pinnedPosition),
+          ),
+        )
         .orderBy(categories.pinnedPosition, categories.name)
     ).map((c) => c.id)
 
@@ -173,7 +190,10 @@ export async function movePinnedCategory(categoryId: string, offset: -1 | 1) {
     ;[ids[from], ids[to]] = [ids[to], ids[from]]
 
     for (const [index, id] of ids.entries()) {
-      await tx.update(categories).set({ pinnedPosition: index + 1 }).where(eq(categories.id, id))
+      await tx
+        .update(categories)
+        .set({ pinnedPosition: index + 1 })
+        .where(eq(categories.id, id))
     }
   })
 

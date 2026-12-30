@@ -35,7 +35,7 @@ type YTNamespace = {
         onStateChange?: (event: { data: number }) => void
         onError?: (event: { data: number }) => void
       }
-    }
+    },
   ) => YTPlayer
 }
 
@@ -120,7 +120,7 @@ function Player({ video, onWatched }: { video: Video; onWatched: () => void }) {
           positionSeconds: Math.floor(position),
           durationSeconds: Math.floor(duration),
         },
-        refresh
+        refresh,
       ).catch(() => {})
     }
 
@@ -172,7 +172,7 @@ function Player({ video, onWatched }: { video: Video; onWatched: () => void }) {
               setError(
                 data === 101 || data === 150
                   ? "The owner of this video doesn't allow it to be played outside YouTube."
-                  : "This video can't be played here."
+                  : "This video can't be played here.",
               )
             },
           },
@@ -199,10 +199,13 @@ function Player({ video, onWatched }: { video: Video; onWatched: () => void }) {
     <div
       className={cn(
         "relative w-full overflow-hidden rounded-lg bg-black",
-        video.isShort ? "aspect-[9/16]" : "aspect-video"
+        video.isShort ? "aspect-[9/16]" : "aspect-video",
       )}
     >
-      <div ref={containerRef} className="absolute inset-0 [&>iframe]:size-full" />
+      <div
+        ref={containerRef}
+        className="absolute inset-0 [&>iframe]:size-full"
+      />
       {error && (
         <div
           role="alert"
@@ -245,15 +248,17 @@ export function VideoPlayerDialog({
             // Width follows the available height so the whole player stays on screen.
             shown.isShort
               ? "w-[max(16rem,calc((100dvh-10rem)*9/16+2rem))]"
-              : "w-[min(64rem,max(20rem,calc((100dvh-10rem)*16/9+2rem)))]"
+              : "w-[min(64rem,max(20rem,calc((100dvh-10rem)*16/9+2rem)))]",
           )}
         >
-          <DialogTitle className="line-clamp-1 pr-8 leading-snug">{shown.title}</DialogTitle>
+          <DialogTitle className="line-clamp-1 pr-8 leading-snug">
+            {shown.title}
+          </DialogTitle>
           {/* A full-width Short would be taller than the sheet. */}
           <div
             className={cn(
               shown.isShort &&
-                "max-sm:mx-auto max-sm:w-full max-sm:max-w-[max(14rem,calc((100dvh-11rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))*9/16))]"
+                "max-sm:mx-auto max-sm:w-full max-sm:max-w-[max(14rem,calc((100dvh-11rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))*9/16))]",
             )}
           >
             <Player

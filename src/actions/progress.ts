@@ -30,7 +30,10 @@ async function requireAuth() {
 }
 
 function ownRow(userId: string, videoId: string) {
-  return and(eq(watchProgress.userId, userId), eq(watchProgress.videoId, videoId))
+  return and(
+    eq(watchProgress.userId, userId),
+    eq(watchProgress.videoId, videoId),
+  )
 }
 
 export async function getProgress(videoId: string) {
@@ -45,7 +48,10 @@ export async function getProgress(videoId: string) {
 }
 
 /** `refresh` is off for saves made during playback, so the page behind doesn't re-render. */
-export async function saveProgress(input: z.input<typeof progressSchema>, refresh: boolean) {
+export async function saveProgress(
+  input: z.input<typeof progressSchema>,
+  refresh: boolean,
+) {
   const userId = await requireAuth()
   const data = progressSchema.parse(input)
 

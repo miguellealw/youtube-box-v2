@@ -1,6 +1,11 @@
 "use client"
 
-import { startTransition, useDeferredValue, useState, ViewTransition } from "react"
+import {
+  startTransition,
+  useDeferredValue,
+  useState,
+  ViewTransition,
+} from "react"
 import { X } from "lucide-react"
 import { toast } from "sonner"
 import { clearProgress, restoreProgress } from "@/actions/progress"
@@ -12,10 +17,15 @@ import { useWatched } from "@/hooks/use-watched"
 import { undoToast } from "@/lib/undo-toast"
 import type { Video } from "@/lib/youtube"
 
-export type ContinueItem = { video: Video; updatedAt: number; channelThumbnail?: string }
+export type ContinueItem = {
+  video: Video
+  updatedAt: number
+  channelThumbnail?: string
+}
 
 // A video watched again after being removed gets a new key, so it reappears.
-const itemKey = ({ video, updatedAt }: ContinueItem) => `${video.videoId}:${updatedAt}`
+const itemKey = ({ video, updatedAt }: ContinueItem) =>
+  `${video.videoId}:${updatedAt}`
 
 export function ContinueWatching({ items }: { items: ContinueItem[] }) {
   const { watchedSet, pendingIds, toggleWatched, markWatched } = useWatched()
@@ -43,11 +53,14 @@ export function ContinueWatching({ items }: { items: ContinueItem[] }) {
           "Removed from Continue watching",
           async () => {
             if (await restoreProgress(row)) {
-              setProgress(row.videoId, row.positionSeconds / row.durationSeconds)
+              setProgress(
+                row.videoId,
+                row.positionSeconds / row.durationSeconds,
+              )
             }
             unhide(item)
           },
-          "Could not restore the video"
+          "Could not restore the video",
         )
       } catch {
         toast.error("Could not remove the video")
@@ -60,7 +73,9 @@ export function ContinueWatching({ items }: { items: ContinueItem[] }) {
   const hiddenSet = useDeferredValue(removed)
   const listedWatchedSet = useDeferredValue(watchedSet)
   const visible = items.filter(
-    (item) => !hiddenSet.has(itemKey(item)) && !listedWatchedSet.has(item.video.videoId)
+    (item) =>
+      !hiddenSet.has(itemKey(item)) &&
+      !listedWatchedSet.has(item.video.videoId),
   )
 
   return (
@@ -100,7 +115,11 @@ export function ContinueWatching({ items }: { items: ContinueItem[] }) {
         </ViewTransition>
       )}
 
-      <VideoPlayerDialog video={playing} onClose={() => setPlaying(null)} onWatched={markWatched} />
+      <VideoPlayerDialog
+        video={playing}
+        onClose={() => setPlaying(null)}
+        onWatched={markWatched}
+      />
     </>
   )
 }

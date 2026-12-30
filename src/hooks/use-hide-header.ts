@@ -22,9 +22,15 @@ export function useHideHeader(ref: RefObject<HTMLElement | null>) {
 
     const onScroll = () => {
       // Clamped so that the bounce past either end on iOS doesn't count as scrolling.
-      const top = Math.max(0, Math.min(el.scrollTop, el.scrollHeight - el.clientHeight))
+      const top = Math.max(
+        0,
+        Math.min(el.scrollTop, el.scrollHeight - el.clientHeight),
+      )
       if (top > HEADER_HEIGHT && Math.abs(top - last) <= THRESHOLD) return
-      el.toggleAttribute("data-header-hidden", top > HEADER_HEIGHT && top > last)
+      el.toggleAttribute(
+        "data-header-hidden",
+        top > HEADER_HEIGHT && top > last,
+      )
       last = top
     }
     el.addEventListener("scroll", onScroll, { passive: true })

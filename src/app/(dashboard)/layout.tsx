@@ -45,9 +45,14 @@ export default async function DashboardLayout({
       sectionId: categorySectionItems.sectionId,
     })
     .from(categorySectionItems)
-    .innerJoin(categorySections, eq(categorySections.id, categorySectionItems.sectionId))
+    .innerJoin(
+      categorySections,
+      eq(categorySections.id, categorySectionItems.sectionId),
+    )
     .where(eq(categorySections.userId, userId))
-  const sectionByCategory = new Map(sectionItems.map((i) => [i.categoryId, i.sectionId]))
+  const sectionByCategory = new Map(
+    sectionItems.map((i) => [i.categoryId, i.sectionId]),
+  )
 
   const progressRows = await db
     .select({
@@ -60,8 +65,14 @@ export default async function DashboardLayout({
 
   const header = (
     // Without a key, React warns once the server payload is large enough to send this lazily.
-    <header key="header" className="vt-header sticky top-0 z-10 transition-transform duration-200 group-data-[header-hidden]/scroll:-translate-y-full has-focus-visible:translate-y-0! flex shrink-0 items-center border-b border-border/80 bg-background/80 px-4 py-3 backdrop-blur-md md:hidden supports-[backdrop-filter]:bg-background/70">
-      <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-base tracking-tight">
+    <header
+      key="header"
+      className="vt-header sticky top-0 z-10 transition-transform duration-200 group-data-[header-hidden]/scroll:-translate-y-full has-focus-visible:translate-y-0! flex shrink-0 items-center border-b border-border/80 bg-background/80 px-4 py-3 backdrop-blur-md md:hidden supports-[backdrop-filter]:bg-background/70"
+    >
+      <Link
+        href="/dashboard"
+        className="flex items-center gap-2 font-semibold text-base tracking-tight"
+      >
         <img src="/logo.svg" alt="" className="size-6" />
         YouTube Box
       </Link>
@@ -73,9 +84,16 @@ export default async function DashboardLayout({
       entries={progressRows.map((r) => [r.videoId, r.position / r.duration])}
     >
       <DashboardLayoutClient
-        categories={categoryRows.map((c) => ({ ...c, sectionId: sectionByCategory.get(c.id) ?? null }))}
+        categories={categoryRows.map((c) => ({
+          ...c,
+          sectionId: sectionByCategory.get(c.id) ?? null,
+        }))}
         sections={sections}
-        user={{ name: session.user?.name, email: session.user?.email, image: session.user?.image }}
+        user={{
+          name: session.user?.name,
+          email: session.user?.email,
+          image: session.user?.image,
+        }}
         hasProgress={progressRows.length > 0}
         header={header}
       >

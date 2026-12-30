@@ -9,7 +9,11 @@ import { and, eq, inArray, sql } from "drizzle-orm"
 
 const sectionSchema = z.object({
   id: z.string().optional(),
-  name: z.string().trim().min(1, "Name is required").max(50, "Name is too long"),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(50, "Name is too long"),
   categoryIds: z.array(z.string()).max(500),
 })
 
@@ -29,7 +33,12 @@ export async function saveSection(input: z.input<typeof sectionSchema>) {
       ? await tx
           .update(categorySections)
           .set({ name })
-          .where(and(eq(categorySections.id, id), eq(categorySections.userId, userId)))
+          .where(
+            and(
+              eq(categorySections.id, id),
+              eq(categorySections.userId, userId),
+            ),
+          )
           .returning()
       : await tx
           .insert(categorySections)
@@ -42,22 +51,31 @@ export async function saveSection(input: z.input<typeof sectionSchema>) {
           .returning()
     if (!section) throw new Error("Section not found")
 
-    await tx.delete(categorySectionItems).where(eq(categorySectionItems.sectionId, section.id))
+    await tx
+      .delete(categorySectionItems)
+      .where(eq(categorySectionItems.sectionId, section.id))
     if (categoryIds.length === 0) return
 
     const owned = await tx
       .select({ categoryId: categories.id })
       .from(categories)
-      .where(and(eq(categories.userId, userId), inArray(categories.id, categoryIds)))
+      .where(
+        and(eq(categories.userId, userId), inArray(categories.id, categoryIds)),
+      )
     if (owned.length === 0) return
 
     // Moves categories that are currently in another section.
     await tx.delete(categorySectionItems).where(
-      inArray(categorySectionItems.categoryId, owned.map((c) => c.categoryId))
+      inArray(
+        categorySectionItems.categoryId,
+        owned.map((c) => c.categoryId),
+      ),
     )
     await tx
       .insert(categorySectionItems)
-      .values(owned.map(({ categoryId }) => ({ categoryId, sectionId: section.id })))
+      .values(
+        owned.map(({ categoryId }) => ({ categoryId, sectionId: section.id })),
+      )
   })
 
   revalidatePath("/", "layout")
@@ -68,7 +86,12 @@ export async function deleteSection(sectionId: string) {
 
   await db
     .delete(categorySections)
-    .where(and(eq(categorySections.id, sectionId), eq(categorySections.userId, userId)))
+    .where(
+      and(
+        eq(categorySections.id, sectionId),
+        eq(categorySections.userId, userId),
+      ),
+    )
 
   revalidatePath("/", "layout")
 }
@@ -92,7 +115,10 @@ export async function moveSection(sectionId: string, offset: -1 | 1) {
     ;[ids[from], ids[to]] = [ids[to], ids[from]]
 
     for (const [index, id] of ids.entries()) {
-      await tx.update(categorySections).set({ position: index + 1 }).where(eq(categorySections.id, id))
+      await tx
+        .update(categorySections)
+        .set({ position: index + 1 })
+        .where(eq(categorySections.id, id))
     }
   })
 

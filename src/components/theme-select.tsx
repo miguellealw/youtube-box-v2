@@ -16,7 +16,11 @@ const subscribe = () => () => {}
 export function ThemeSelect() {
   const { theme, setTheme } = useTheme()
   // The stored theme is unknown on the server, so only highlight it after hydration.
-  const mounted = useSyncExternalStore(subscribe, () => true, () => false)
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  )
 
   return (
     <div role="group" aria-label="Theme" className="grid grid-cols-3 gap-2">

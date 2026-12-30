@@ -2,18 +2,15 @@ const YT_API = "https://www.googleapis.com/youtube/v3"
 
 /** YouTube snippet.thumbnails keys; pick the largest URL that exists. */
 type YTThumbnailSet = Partial<
-  Record<"maxres" | "standard" | "high" | "medium" | "default", { url?: string; width?: number; height?: number }>
+  Record<
+    "maxres" | "standard" | "high" | "medium" | "default",
+    { url?: string; width?: number; height?: number }
+  >
 >
 
 function pickBestThumbnailUrl(thumbnails?: YTThumbnailSet | null): string {
   if (!thumbnails) return ""
-  const order = [
-    "maxres",
-    "standard",
-    "high",
-    "medium",
-    "default",
-  ] as const
+  const order = ["maxres", "standard", "high", "medium", "default"] as const
   for (const key of order) {
     const url = thumbnails[key]?.url
     if (url) return url
@@ -47,7 +44,7 @@ export interface Video {
 async function ytFetch<T>(
   path: string,
   params: Record<string, string>,
-  accessToken: string
+  accessToken: string,
 ): Promise<T> {
   const url = new URL(`${YT_API}${path}`)
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
@@ -102,7 +99,9 @@ export interface MyChannel {
 }
 
 /** Returns null when the Google account has no YouTube channel. */
-export async function fetchMyChannel(accessToken: string): Promise<MyChannel | null> {
+export async function fetchMyChannel(
+  accessToken: string,
+): Promise<MyChannel | null> {
   const data = await ytFetch<{
     items?: {
       id: string
@@ -133,14 +132,14 @@ export async function fetchMyChannel(accessToken: string): Promise<MyChannel | n
 /** Avatar URLs keyed by channel ID. */
 export async function fetchChannelThumbnails(
   accessToken: string,
-  channelIds: string[]
+  channelIds: string[],
 ): Promise<Record<string, string>> {
   const thumbnails: Record<string, string> = {}
   for (let i = 0; i < channelIds.length; i += 50) {
     const data = await ytFetch<{ items?: YTChannelItem[] }>(
       "/channels",
       { part: "snippet", id: channelIds.slice(i, i + 50).join(",") },
-      accessToken
+      accessToken,
     )
     for (const item of data.items ?? []) {
       thumbnails[item.id] = pickBestThumbnailUrl(item.snippet.thumbnails)
@@ -156,7 +155,7 @@ export interface SubscriptionPage {
 
 export async function fetchSubscriptionPage(
   accessToken: string,
-  pageToken?: string
+  pageToken?: string,
 ): Promise<SubscriptionPage> {
   const params: Record<string, string> = {
     part: "snippet",
@@ -184,7 +183,7 @@ export async function fetchSubscriptionPage(
     const enrichData = await ytFetch<{ items: YTChannelItem[] }>(
       "/channels",
       { part: "snippet,statistics", id: ids.join(",") },
-      accessToken
+      accessToken,
     )
     const countMap = new Map(
       (enrichData.items ?? []).map((c) => [
@@ -193,7 +192,7 @@ export async function fetchSubscriptionPage(
           count: c.statistics.subscriberCount ?? "0",
           thumbnail: pickBestThumbnailUrl(c.snippet.thumbnails) || undefined,
         },
-      ])
+      ]),
     )
     for (const sub of subs) {
       const info = countMap.get(sub.channelId)
@@ -222,7 +221,9 @@ function parseIso8601DurationSeconds(iso: string): number {
  * Returns true when the best available thumbnail dimensions indicate portrait (width < height).
  * Returns null when no dimension data is available.
  */
-function isPortraitThumbnail(thumbnails?: YTThumbnailSet | null): boolean | null {
+function isPortraitThumbnail(
+  thumbnails?: YTThumbnailSet | null,
+): boolean | null {
   if (!thumbnails) return null
   const order = ["maxres", "standard", "high", "medium", "default"] as const
   for (const key of order) {
@@ -254,7 +255,7 @@ interface VideoDetails {
  */
 async function fetchVideoDetailsMap(
   accessToken: string,
-  videoIds: string[]
+  videoIds: string[],
 ): Promise<Map<string, VideoDetails>> {
   const map = new Map<string, VideoDetails>()
   const unique = [...new Set(videoIds)]
@@ -279,8 +280,11 @@ async function fetchVideoDetailsMap(
       }[]
     }>(
       "/videos",
-      { part: "contentDetails,snippet,statistics,liveStreamingDetails", id: batch.join(",") },
-      accessToken
+      {
+        part: "contentDetails,snippet,statistics,liveStreamingDetails",
+        id: batch.join(","),
+      },
+      accessToken,
     )
     for (const item of data.items ?? []) {
       const desc = (item.snippet.description ?? "").toLowerCase()
@@ -292,15 +296,20 @@ async function fetchVideoDetailsMap(
         tags.includes("short")
       // liveStreamingDetails persists after a broadcast ends, so it can't tell current state
       const broadcast = item.snippet.liveBroadcastContent
-      const liveStatus = broadcast === "live" || broadcast === "upcoming" ? broadcast : undefined
+      const liveStatus =
+        broadcast === "live" || broadcast === "upcoming" ? broadcast : undefined
       const views = item.statistics?.viewCount
       map.set(item.id, {
-        durationSeconds: parseIso8601DurationSeconds(item.contentDetails.duration),
+        durationSeconds: parseIso8601DurationSeconds(
+          item.contentDetails.duration,
+        ),
         isPortrait: isPortraitThumbnail(item.snippet.thumbnails),
         hasShortTag,
         liveStatus,
         scheduledStartTime:
-          liveStatus === "upcoming" ? item.liveStreamingDetails?.scheduledStartTime : undefined,
+          liveStatus === "upcoming"
+            ? item.liveStreamingDetails?.scheduledStartTime
+            : undefined,
         viewCount: views === undefined ? undefined : Number(views),
         title: item.snippet.title,
         thumbnail: pickBestThumbnailUrl(item.snippet.thumbnails),
@@ -329,12 +338,16 @@ function applyDetails(v: Video, d: VideoDetails | undefined) {
   }
   // 0 means unknown (e.g. a stream that just ended is still "P0D")
   v.durationSeconds = d.durationSeconds || undefined
-  const tooShort = d.durationSeconds > 0 && d.durationSeconds <= SHORT_MAX_SECONDS
+  const tooShort =
+    d.durationSeconds > 0 && d.durationSeconds <= SHORT_MAX_SECONDS
   v.isShort = d.hasShortTag || d.isPortrait === true || tooShort
 }
 
 /** Videos in the order requested; deleted and private ones are left out. */
-export async function fetchVideosByIds(accessToken: string, videoIds: string[]): Promise<Video[]> {
+export async function fetchVideosByIds(
+  accessToken: string,
+  videoIds: string[],
+): Promise<Video[]> {
   const details = await fetchVideoDetailsMap(accessToken, videoIds)
   return videoIds.flatMap((videoId) => {
     const d = details.get(videoId)
@@ -354,12 +367,12 @@ export async function fetchVideosByIds(accessToken: string, videoIds: string[]):
 
 export async function fetchUploadsPlaylistId(
   accessToken: string,
-  channelId: string
+  channelId: string,
 ): Promise<string> {
   const data = await ytFetch<{ items: YTChannelItem[] }>(
     "/channels",
     { part: "contentDetails", id: channelId },
-    accessToken
+    accessToken,
   )
   const playlist = data.items?.[0]?.contentDetails?.relatedPlaylists.uploads
   if (!playlist) throw new Error(`No uploads playlist for channel ${channelId}`)
@@ -377,7 +390,7 @@ export async function fetchRecentVideos(
       playlistId: uploadsPlaylistId,
       maxResults: "50",
     },
-    accessToken
+    accessToken,
   )
 
   const videos = (data.items ?? []).map((item) => ({
@@ -397,7 +410,7 @@ export async function fetchRecentVideos(
   if (videos.length > 0) {
     const details = await fetchVideoDetailsMap(
       accessToken,
-      videos.map((v) => v.videoId)
+      videos.map((v) => v.videoId),
     )
     for (const v of videos) applyDetails(v, details.get(v.videoId))
   }

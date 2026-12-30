@@ -26,7 +26,9 @@ export async function getAccessToken(userId: string): Promise<string> {
   }
 
   if (!account.refresh_token) {
-    throw new ReauthRequiredError("No refresh token — user must re-authenticate")
+    throw new ReauthRequiredError(
+      "No refresh token — user must re-authenticate",
+    )
   }
 
   const response = await fetch("https://oauth2.googleapis.com/token", {

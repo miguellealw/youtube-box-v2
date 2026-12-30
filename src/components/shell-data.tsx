@@ -17,7 +17,13 @@ const ShellDataContext = createContext<ShellData>({
 })
 
 /** What the layout has already loaded, so loading skeletons can show the real thing. */
-export function ShellDataProvider({ value, children }: { value: ShellData; children: ReactNode }) {
+export function ShellDataProvider({
+  value,
+  children,
+}: {
+  value: ShellData
+  children: ReactNode
+}) {
   return <ShellDataContext value={value}>{children}</ShellDataContext>
 }
 

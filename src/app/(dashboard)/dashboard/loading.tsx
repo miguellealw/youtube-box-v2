@@ -3,7 +3,11 @@
 import Link from "next/link"
 import { Plus } from "lucide-react"
 import { CategoryCardSkeleton } from "@/components/category-card"
-import { GRID, HEADING, groupCategories } from "@/components/dashboard-category-grid"
+import {
+  GRID,
+  HEADING,
+  groupCategories,
+} from "@/components/dashboard-category-grid"
 import { useShellData } from "@/components/shell-data"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -20,7 +24,9 @@ export default function Loading() {
     <div data-route-loading className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
+            Dashboard
+          </h1>
           <p className="hidden md:block text-muted-foreground text-sm mt-1.5 max-w-prose">
             Your subscription categories at a glance.
           </p>
@@ -36,7 +42,10 @@ export default function Loading() {
           <h2 className={HEADING}>Continue watching</h2>
           <div className="flex gap-3 overflow-hidden pb-2 -mx-1 px-1">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="w-56 flex-none overflow-hidden rounded-xl border">
+              <div
+                key={i}
+                className="w-56 flex-none overflow-hidden rounded-xl border"
+              >
                 <Skeleton className="aspect-video w-full rounded-none" />
                 {/* As tall as a card's title, channel and date */}
                 <div className="h-[6.75rem] space-y-2 p-3">
