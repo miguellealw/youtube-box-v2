@@ -3,7 +3,6 @@
 import Image from "next/image"
 import {
   formatDuration,
-  formatRelativeTime,
   formatViews,
   playInApp,
 } from "@/components/video-card"
@@ -66,14 +65,9 @@ export function VideoRow({
           )}
           <p className="truncate">{video.channelName}</p>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {[
-            video.viewCount !== undefined && formatViews(video.viewCount),
-            formatRelativeTime(video.publishedAt),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+        {video.viewCount !== undefined && (
+          <p className="text-xs text-muted-foreground">{formatViews(video.viewCount)}</p>
+        )}
         <div className="mt-1 flex flex-wrap items-center gap-1.5 [&>a]:relative [&>a]:z-10">
           {children}
         </div>

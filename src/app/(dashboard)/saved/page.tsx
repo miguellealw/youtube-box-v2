@@ -5,6 +5,7 @@ import { db } from "@/db"
 import { categories, categoryChannels, savedVideos, watchedVideos } from "@/db/schema"
 import { PullToRefresh } from "@/components/pull-to-refresh"
 import { SavedList, type SavedItem, type SavedTab } from "@/components/saved-list"
+import { SavedSortMenu } from "@/components/saved-sort-menu"
 import { buttonVariants } from "@/components/ui/button"
 import { lookUpThumbnails } from "@/lib/channel-thumbnails"
 import { daysLeft, SAVED_TTL_DAYS, savedCutoff } from "@/lib/saved"
@@ -176,6 +177,7 @@ export default async function SavedPage({
             {t.label}
           </Link>
         ))}
+        {active.id === "saved" && items.length > 1 && <SavedSortMenu />}
       </nav>
 
       {error ? (

@@ -11,7 +11,7 @@ import { VideoRow } from "@/components/video-row"
 import { VideoPlayerDialog } from "@/components/video-player-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { useSavedSort, type SavedSort } from "@/hooks/use-saved-sort"
+import { useSavedSort } from "@/hooks/use-saved-sort"
 import { useWatched } from "@/hooks/use-watched"
 import { undoToast } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
@@ -106,7 +106,7 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
 
   // Marking or unmarking a video as watched moves it to another tab.
   // Deferred so that rows animate in, out and into a new order.
-  const [sort, setSort] = useSavedSort()
+  const [sort] = useSavedSort()
   const listedSort = useDeferredValue(sort)
   const hiddenSet = useDeferredValue(removed)
   const listedWatchedSet = useDeferredValue(watchedSet)
@@ -121,21 +121,6 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
   return (
     <>
       {tab === "saved" && <SaveLinkForm onSaved={show} />}
-
-      {tab === "saved" && visible.length > 1 && (
-        <label className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
-          Sort by
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SavedSort)}
-            // 16px on small screens stops iOS zooming in on focus.
-            className="h-8 rounded-lg border border-input bg-background px-2 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-          >
-            <option value="expiring">Expiring soon</option>
-            <option value="recent">Recently saved</option>
-          </select>
-        </label>
-      )}
 
       {visible.length === 0 && (
         <AnimatedItem>
