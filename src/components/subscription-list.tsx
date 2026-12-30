@@ -279,7 +279,7 @@ export function SubscriptionList({
     <div>
       <div
         className={cn(
-          "sticky top-0 z-30 -mx-4 px-4 pb-3 pt-4 md:-mx-6 md:px-6 md:pt-5",
+          "sticky top-12 md:top-0 z-30 transition-[top] duration-200 max-md:group-data-[header-hidden]/scroll:top-0 -mx-4 px-4 pb-3 pt-4 md:-mx-6 md:px-6 md:pt-5",
           "mb-4 bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/80",
           "border-b border-border/80"
         )}

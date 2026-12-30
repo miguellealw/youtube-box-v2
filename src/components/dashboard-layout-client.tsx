@@ -2,6 +2,7 @@
 
 import { useCallback, useState, type ReactNode, useMemo } from "react"
 import { useRouter } from "next/navigation"
+import { useHideHeader } from "@/hooks/use-hide-header"
 import { useScrollRestoration } from "@/hooks/use-scroll-restoration"
 import {
   DndContext,
@@ -54,6 +55,7 @@ export function DashboardLayoutClient({
 }) {
   const router = useRouter()
   const scrollRef = useScrollRestoration<HTMLDivElement>()
+  useHideHeader(scrollRef)
   const [dragging, setDragging] = useState<Subscription | null>(null)
   const [flashedCategoryId, setFlashedCategoryId] = useState<string | null>(null)
 
@@ -134,7 +136,7 @@ export function DashboardLayoutClient({
           flashedCategoryId={flashedCategoryId}
           onFlashEnd={() => setFlashedCategoryId(null)}
         />
-        <div ref={scrollRef} className="flex min-h-0 flex-1 min-w-0 flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-muted/25">
+        <div ref={scrollRef} className="group/scroll flex min-h-0 flex-1 min-w-0 flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-muted/25">
           {header}
           <main className="relative px-4 pt-4 pb-7 md:px-7 md:pt-7">
             <ShellDataProvider value={{ categories, sections, hasProgress }}>

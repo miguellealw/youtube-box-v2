@@ -16,7 +16,7 @@ export default function Loading() {
 
   return (
     <div data-route-loading>
-      <div className="vt-sticky-bar sticky top-12 md:top-0 z-20 -mx-4 px-4 md:-mx-7 md:px-7 py-2 bg-background/95 backdrop-blur-md border-b border-border/80">
+      <div className="vt-sticky-bar sticky top-12 md:top-0 z-20 transition-[top] duration-200 max-md:group-data-[header-hidden]/scroll:top-0 -mx-4 -mt-4 px-4 md:-mx-7 md:-mt-7 md:px-7 py-2 bg-background/95 backdrop-blur-md border-b border-border/80">
         <CategoryBackButton />
       </div>
 
