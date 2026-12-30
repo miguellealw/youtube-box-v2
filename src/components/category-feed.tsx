@@ -1,7 +1,8 @@
 "use client"
 
-import { startTransition, useEffect, useMemo, useState } from "react"
+import { startTransition, useDeferredValue, useEffect, useMemo, useState, ViewTransition } from "react"
 import { EyeOff, Eye } from "lucide-react"
+import { AnimatedItem } from "@/components/animated-item"
 import { VideoCard, ShortCard } from "@/components/video-card"
 import { VideoPlayerDialog } from "@/components/video-player-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -13,7 +14,7 @@ import { useWatched } from "@/hooks/use-watched"
 import { toast } from "sonner"
 import type { Video } from "@/lib/youtube"
 
-function VideoSkeleton() {
+export function VideoSkeleton() {
   return (
     <div className="rounded-lg border overflow-hidden">
       <Skeleton className="aspect-video w-full" />
@@ -48,6 +49,8 @@ export function CategoryFeed({
   const [playing, setPlaying] = useState<Video | null>(null)
 
   useEffect(() => {
+    // Only the latest request counts: an undo can follow a removal before its reload ends.
+    let stale = false
     setLoading(true)
     setError(null)
     fetch(`/api/youtube/feed?categoryId=${categoryId}`)
@@ -67,40 +70,58 @@ export function CategoryFeed({
         }>
       })
       .then(({ videos, popular, watchedVideoIds, savedVideoIds }) => {
+        if (stale) return
         setVideos(videos)
         setPopular(popular)
         setWatchedSet(new Set(watchedVideoIds))
         setSavedSet(new Set(savedVideoIds))
       })
       .catch((err) => {
+        if (stale) return
         if (err instanceof Error && err.message === "reauth_required") {
           setError("reauth_required")
         } else {
           setError("Could not load videos. Please try again.")
         }
       })
-      .finally(() => setLoading(false))
+      .finally(() => {
+        if (!stale) setLoading(false)
+      })
+    return () => {
+      stale = true
+    }
   }, [categoryId, refreshKey, setWatchedSet])
 
+  // Everything that decides which cards are listed is deferred together, so that
+  // filtering animates and a freshly loaded feed never shows a half-applied filter.
+  const listing = useDeferredValue(
+    useMemo(
+      () => ({ loading, videos, popular, watchedSet, hideWatched, activeChannelIds }),
+      [loading, videos, popular, watchedSet, hideWatched, activeChannelIds]
+    )
+  )
+
   const { shorts, longForm } = useMemo(() => ({
-    shorts: videos.filter((v) => v.isShort),
-    longForm: videos.filter((v) => !v.isShort),
-  }), [videos])
+    shorts: listing.videos.filter((v) => v.isShort),
+    longForm: listing.videos.filter((v) => !v.isShort),
+  }), [listing.videos])
 
   const { visiblePopular, visibleShorts, visibleLongForm } = useMemo(() => {
-    const channelSet = activeChannelIds?.length ? new Set(activeChannelIds) : null
+    const channelSet = listing.activeChannelIds?.length
+      ? new Set(listing.activeChannelIds)
+      : null
     const visible = (list: Video[]) =>
       list.filter(
         (v) =>
           (!channelSet || channelSet.has(v.channelId)) &&
-          !(hideWatched && watchedSet.has(v.videoId))
+          !(listing.hideWatched && listing.watchedSet.has(v.videoId))
       )
     return {
-      visiblePopular: visible(popular),
+      visiblePopular: visible(listing.popular),
       visibleShorts: visible(shorts),
       visibleLongForm: visible(longForm),
     }
-  }, [popular, shorts, longForm, activeChannelIds, hideWatched, watchedSet])
+  }, [listing, shorts, longForm])
 
   const watchedCount = useMemo(
     () =>
@@ -153,7 +174,7 @@ export function CategoryFeed({
     return <p className="text-sm text-destructive">{error}</p>
   }
 
-  if (loading) {
+  if (listing.loading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -163,9 +184,9 @@ export function CategoryFeed({
     )
   }
 
-  if (videos.length === 0 && popular.length === 0) {
+  if (listing.videos.length === 0 && listing.popular.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
+      <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground animate-in fade-in-0 duration-300">
         <p>No videos yet.</p>
         <p className="text-sm mt-1">Add channels to this category to see their latest videos.</p>
       </div>
@@ -189,111 +210,130 @@ export function CategoryFeed({
   })
 
   return (
-    <div className="space-y-4">
-      {watchedCount > 0 && (
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setHideWatched(!hideWatched)}
-            className={cn(
-              "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-              hideWatched
-                ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/25"
-                : "border-dashed text-muted-foreground hover:border-foreground/50 hover:text-foreground"
-            )}
-          >
-            {hideWatched ? (
-              <>
-                <Eye className="h-3.5 w-3.5" />
-                Show watched ({watchedCount})
-              </>
-            ) : (
-              <>
-                <EyeOff className="h-3.5 w-3.5" />
-                Hide watched ({watchedCount})
-              </>
-            )}
-          </button>
-        </div>
-      )}
+    // The outermost boundary keeps the cards from also scaling in; this only fades, once.
+    <ViewTransition default="none">
+      <div className="space-y-4 animate-in fade-in-0 duration-300">
+        {watchedCount > 0 && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHideWatched(!hideWatched)}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                hideWatched
+                  ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/25"
+                  : "border-dashed text-muted-foreground hover:border-foreground/50 hover:text-foreground"
+              )}
+            >
+              {hideWatched ? (
+                <>
+                  <Eye className="h-3.5 w-3.5" />
+                  Show watched ({watchedCount})
+                </>
+              ) : (
+                <>
+                  <EyeOff className="h-3.5 w-3.5" />
+                  Hide watched ({watchedCount})
+                </>
+              )}
+            </button>
+          </div>
+        )}
 
-      {hasNoVisibleVideos ? (
-        <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
-          {hideWatched ? (
-            <>
-              <p>All videos are watched.</p>
-              <p className="text-sm mt-1">
-                <button
-                  type="button"
-                  onClick={() => setHideWatched(false)}
-                  className="underline underline-offset-2 hover:text-foreground transition-colors"
-                >
-                  Show watched videos
-                </button>{" "}
-                or add more channels.
-              </p>
-            </>
-          ) : (
-            <>
-              <p>No videos from the selected channels.</p>
-              <p className="text-sm mt-1">Choose another channel or click again to include more.</p>
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {visiblePopular.length > 0 && (
-            <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                Popular this week
-              </p>
-              <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
-                {visiblePopular.map((video) => (
-                  <div key={video.videoId} className="grid grid-cols-1 flex-none w-64 sm:w-72">
-                    <VideoCard {...cardProps(video)} sizes="288px" />
-                  </div>
-                ))}
-              </div>
+        {hasNoVisibleVideos && (
+          <AnimatedItem>
+            <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
+              {listing.hideWatched ? (
+                <>
+                  <p>All videos are watched.</p>
+                  <p className="text-sm mt-1">
+                    <button
+                      type="button"
+                      onClick={() => setHideWatched(false)}
+                      className="underline underline-offset-2 hover:text-foreground transition-colors"
+                    >
+                      Show watched videos
+                    </button>{" "}
+                    or add more channels.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>No videos from the selected channels.</p>
+                  <p className="text-sm mt-1">Choose another channel or click again to include more.</p>
+                </>
+              )}
             </div>
+          </AnimatedItem>
+        )}
+        {/* Stays mounted so cards can animate out when a filter hides them all. */}
+        <div className={cn("space-y-6", hasNoVisibleVideos && "hidden")}>
+          {visiblePopular.length > 0 && (
+            <AnimatedItem>
+              <div>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+                  Popular this week
+                </p>
+                <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
+                  {visiblePopular.map((video) => (
+                    <AnimatedItem key={video.videoId}>
+                      <div className="grid grid-cols-1 flex-none w-64 sm:w-72">
+                        <VideoCard {...cardProps(video)} sizes="288px" />
+                      </div>
+                    </AnimatedItem>
+                  ))}
+                </div>
+              </div>
+            </AnimatedItem>
           )}
 
           {visibleShorts.length > 0 && (
-            <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                Shorts
-              </p>
-              <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
-                {visibleShorts.map((video) => (
-                  <div key={video.videoId} className="flex-none w-36">
-                    <ShortCard {...cardProps(video)} />
-                  </div>
-                ))}
+            <AnimatedItem>
+              <div>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+                  Shorts
+                </p>
+                <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
+                  {visibleShorts.map((video) => (
+                    <AnimatedItem key={video.videoId}>
+                      <div className="flex-none w-36">
+                        <ShortCard {...cardProps(video)} />
+                      </div>
+                    </AnimatedItem>
+                  ))}
+                </div>
               </div>
-            </div>
+            </AnimatedItem>
           )}
 
           {visibleLongForm.length > 0 && (
-            <div>
-              {hasSectionAboveLatest && (
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                  Latest
-                </p>
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {visibleLongForm.map((video) => (
-                  <VideoCard key={video.videoId} {...cardProps(video)} />
-                ))}
+            <AnimatedItem>
+              <div>
+                {hasSectionAboveLatest && (
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+                    Latest
+                  </p>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {visibleLongForm.map((video) => (
+                    <AnimatedItem key={video.videoId}>
+                      <div className="grid grid-cols-1">
+                        <VideoCard {...cardProps(video)} />
+                      </div>
+                    </AnimatedItem>
+                  ))}
+                </div>
               </div>
-            </div>
+            </AnimatedItem>
           )}
         </div>
-      )}
 
-      <VideoPlayerDialog
-        video={playing}
-        onClose={() => setPlaying(null)}
-        onWatched={markWatched}
-      />
-    </div>
+        <VideoPlayerDialog
+          video={playing}
+          onClose={() => setPlaying(null)}
+          onWatched={markWatched}
+        />
+      </div>
+    </ViewTransition>
   )
 }

@@ -1,6 +1,8 @@
+import { ViewTransition } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { Card } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import type { Category, CategoryChannel } from "@/db/schema"
 
 export function CategoryCard({
@@ -16,8 +18,12 @@ export function CategoryCard({
     <Link href={`/categories/${category.id}`} title={category.description ?? undefined}>
       <Card className="h-full cursor-pointer gap-2 px-3 py-3 transition-all hover:shadow-md hover:ring-primary/20">
         <div className="flex items-center gap-2 pr-6">
-          <span className="text-base leading-none shrink-0">{category.emoji ?? "📁"}</span>
-          <span className="truncate text-sm font-medium">{category.name}</span>
+          <ViewTransition name={`category-emoji-${category.id}`} share="morph" default="none">
+            <span className="text-base leading-none shrink-0">{category.emoji ?? "📁"}</span>
+          </ViewTransition>
+          <ViewTransition name={`category-name-${category.id}`} share="morph" default="none">
+            <span className="truncate text-sm font-medium">{category.name}</span>
+          </ViewTransition>
         </div>
         <div className="flex h-6 items-center justify-between gap-2">
           <span className="truncate text-xs text-muted-foreground">
@@ -42,5 +48,29 @@ export function CategoryCard({
         </div>
       </Card>
     </Link>
+  )
+}
+
+/** The card before its channels have loaded. The names let the category header morph into it. */
+export function CategoryCardSkeleton({
+  category,
+}: {
+  category: { id: string; name: string; emoji: string | null }
+}) {
+  return (
+    <Card className="h-full gap-2 px-3 py-3">
+      <div className="flex items-center gap-2 pr-6">
+        <ViewTransition name={`category-emoji-${category.id}`} share="morph" default="none">
+          <span className="text-base leading-none shrink-0">{category.emoji ?? "📁"}</span>
+        </ViewTransition>
+        <ViewTransition name={`category-name-${category.id}`} share="morph" default="none">
+          <span className="truncate text-sm font-medium">{category.name}</span>
+        </ViewTransition>
+      </div>
+      <div className="flex h-6 items-center justify-between gap-2">
+        <Skeleton className="h-3 w-16" />
+        <Skeleton className="size-6 rounded-full" />
+      </div>
+    </Card>
   )
 }

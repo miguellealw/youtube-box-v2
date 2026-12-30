@@ -26,6 +26,7 @@ export default async function DashboardLayout({
       id: categories.id,
       name: categories.name,
       emoji: categories.emoji,
+      description: categories.description,
       pinnedPosition: categories.pinnedPosition,
     })
     .from(categories)
@@ -59,7 +60,7 @@ export default async function DashboardLayout({
 
   const header = (
     // Without a key, React warns once the server payload is large enough to send this lazily.
-    <header key="header" className="sticky top-0 z-10 flex shrink-0 items-center border-b border-border/80 bg-background/80 px-4 py-3 backdrop-blur-md md:hidden supports-[backdrop-filter]:bg-background/70">
+    <header key="header" className="vt-header sticky top-0 z-10 flex shrink-0 items-center border-b border-border/80 bg-background/80 px-4 py-3 backdrop-blur-md md:hidden supports-[backdrop-filter]:bg-background/70">
       <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-base tracking-tight">
         <img src="/logo.svg" alt="" className="size-6" />
         YouTube Box
@@ -75,6 +76,7 @@ export default async function DashboardLayout({
         categories={categoryRows.map((c) => ({ ...c, sectionId: sectionByCategory.get(c.id) ?? null }))}
         sections={sections}
         user={{ name: session.user?.name, email: session.user?.email, image: session.user?.image }}
+        hasProgress={progressRows.length > 0}
         header={header}
       >
         {children}

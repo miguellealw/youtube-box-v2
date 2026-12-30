@@ -9,8 +9,9 @@ import {
 } from "@/db/schema"
 import { eq } from "drizzle-orm"
 import { buttonVariants } from "@/components/ui/button"
+import { AddMenu } from "@/components/add-menu"
 import { CategoriesList } from "@/components/categories-list"
-import { ChevronLeft, Plus } from "lucide-react"
+import { ChevronLeft } from "lucide-react"
 
 export default async function CategoriesPage() {
   const session = await auth()
@@ -64,10 +65,7 @@ export default async function CategoriesPage() {
             Organize your subscriptions into custom categories.
           </p>
         </div>
-        <Link href="/categories/new" className={buttonVariants()}>
-          <Plus className="h-4 w-4" />
-          New Category
-        </Link>
+        <AddMenu sections={sections} categories={items} />
       </div>
 
       {items.length === 0 ? (

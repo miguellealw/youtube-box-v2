@@ -1,3 +1,4 @@
+import { ViewTransition } from "react"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { auth } from "@/auth"
@@ -31,18 +32,24 @@ export default async function CategoryPage({
     .select()
     .from(categoryChannels)
     .where(eq(categoryChannels.categoryId, categoryId))
+    // A channel restored by Undo goes back to its old place.
+    .orderBy(categoryChannels.addedAt)
 
   return (
     <div>
-      <div className="sticky top-12 md:top-0 z-20 -mx-4 px-4 md:-mx-7 md:px-7 py-2 bg-background/95 backdrop-blur-md border-b border-border/80">
+      <div className="vt-sticky-bar sticky top-12 md:top-0 z-20 -mx-4 px-4 md:-mx-7 md:px-7 py-2 bg-background/95 backdrop-blur-md border-b border-border/80">
         <CategoryBackButton />
       </div>
 
       <div className="flex flex-wrap items-start justify-between gap-3 mt-4">
         <div>
           <div className="flex items-center gap-3">
-            <span className="text-2xl leading-none shrink-0">{category.emoji ?? "📁"}</span>
-            <h1 className="text-2xl font-bold">{category.name}</h1>
+            <ViewTransition name={`category-emoji-${category.id}`} share="morph" default="none">
+              <span className="text-2xl leading-none shrink-0">{category.emoji ?? "📁"}</span>
+            </ViewTransition>
+            <ViewTransition name={`category-name-${category.id}`} share="morph" default="none">
+              <h1 className="text-2xl font-bold">{category.name}</h1>
+            </ViewTransition>
             <Badge variant="secondary">{channels.length} channels</Badge>
           </div>
           {category.description && (

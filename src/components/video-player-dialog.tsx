@@ -249,11 +249,19 @@ export function VideoPlayerDialog({
           )}
         >
           <DialogTitle className="line-clamp-1 pr-8 leading-snug">{shown.title}</DialogTitle>
-          <Player
-            key={shown.videoId}
-            video={shown}
-            onWatched={() => onWatched(shown.videoId)}
-          />
+          {/* A full-width Short would be taller than the sheet. */}
+          <div
+            className={cn(
+              shown.isShort &&
+                "max-sm:mx-auto max-sm:w-full max-sm:max-w-[max(14rem,calc((100dvh-11rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))*9/16))]"
+            )}
+          >
+            <Player
+              key={shown.videoId}
+              video={shown}
+              onWatched={() => onWatched(shown.videoId)}
+            />
+          </div>
           <a
             href={youtubeUrl(shown)}
             target="_blank"

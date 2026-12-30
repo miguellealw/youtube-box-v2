@@ -119,6 +119,29 @@
   --sidebar-ring: oklch(0.62 0.1 264);
 }
 
+/* One-off feedback animations */
+@theme {
+  --animate-pop: pop 300ms ease-out;
+  --animate-drop-flash: drop-flash 900ms ease-out;
+  @keyframes pop {
+    40% {
+      transform: scale(1.35);
+    }
+    70% {
+      transform: scale(0.92);
+    }
+  }
+  @keyframes drop-flash {
+    0%,
+    35% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -129,5 +152,130 @@
   }
   html {
     @apply font-sans scroll-smooth;
+  }
+}
+
+/* View transitions */
+
+/* Only the elements that move are animated; the rest of the page swaps in place. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(.item-move),
+::view-transition-group(.morph) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-group(.morph) {
+  z-index: 1;
+}
+::view-transition-old(.morph) {
+  display: none;
+}
+::view-transition-new(.morph) {
+  animation: none;
+  height: 100%;
+  width: auto;
+}
+::view-transition-old(.item-exit) {
+  animation: 180ms ease-in both item-out;
+}
+::view-transition-new(.item-enter) {
+  animation: 220ms ease-out 80ms both item-in;
+}
+@keyframes item-out {
+  to {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+/* Fixed and sticky parts get their own layer, so moving items pass underneath. */
+.vt-header {
+  view-transition-name: site-header;
+  view-transition-class: chrome;
+}
+.vt-sticky-bar {
+  view-transition-name: sticky-bar;
+  view-transition-class: chrome;
+}
+.vt-sidebar {
+  view-transition-name: sidebar;
+  view-transition-class: chrome;
+}
+.vt-nav {
+  view-transition-name: mobile-nav;
+  view-transition-class: chrome;
+}
+[data-sonner-toaster] {
+  view-transition-name: toaster;
+  view-transition-class: chrome;
+}
+::view-transition-group(.chrome) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(.chrome) {
+  display: none;
+}
+::view-transition-new(.chrome) {
+  animation: none;
+}
+/* The bars are translucent, and a snapshot loses their backdrop blur. */
+::view-transition-group(site-header),
+::view-transition-group(sticky-bar),
+::view-transition-group(mobile-nav) {
+  background: var(--background);
+}
+::view-transition-group(sidebar) {
+  z-index: 20;
+}
+::view-transition-group(.in-sidebar) {
+  z-index: 21;
+}
+::view-transition-group(mobile-nav) {
+  z-index: 30;
+}
+::view-transition-group(toaster) {
+  z-index: 100;
+}
+
+/* Anything captured is painted above the whole page, so while a dialog is open
+   nothing behind it takes part. */
+body:has([data-slot="dialog-overlay"][data-open])
+  :is([data-app-shell] [style*="view-transition-name"], .vt-header, .vt-sticky-bar, .vt-sidebar, .vt-nav) {
+  view-transition-name: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  /* Spinners stay, as they are the only sign that something is loading. */
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

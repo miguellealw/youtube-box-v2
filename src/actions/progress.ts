@@ -21,6 +21,8 @@ const progressSchema = z.object({
   durationSeconds: z.number().int().positive().max(1_000_000),
 })
 
+const restoreSchema = progressSchema.extend({ updatedAt: z.date() })
+
 async function requireAuth() {
   const session = await auth()
   if (!session?.user?.id) throw new Error("Unauthorized")
@@ -68,10 +70,30 @@ export async function saveProgress(input: z.input<typeof progressSchema>, refres
   if (refresh) revalidatePath("/dashboard")
 }
 
+/** Returns the removed row, if there was one, so it can be passed to `restoreProgress`. */
 export async function clearProgress(videoId: string) {
   const userId = await requireAuth()
 
-  await db.delete(watchProgress).where(ownRow(userId, videoIdSchema.parse(videoId)))
+  const [row] = await db
+    .delete(watchProgress)
+    .where(ownRow(userId, videoIdSchema.parse(videoId)))
+    .returning()
 
   revalidatePath("/dashboard")
+  return row ?? null
+}
+
+/** A row written since the removal is newer, so it wins. Returns whether the old one went back. */
+export async function restoreProgress(input: z.input<typeof restoreSchema>) {
+  const userId = await requireAuth()
+  const data = restoreSchema.parse(input)
+
+  const restored = await db
+    .insert(watchProgress)
+    .values({ ...data, userId })
+    .onConflictDoNothing()
+    .returning({ videoId: watchProgress.videoId })
+
+  revalidatePath("/dashboard")
+  return restored.length > 0
 }

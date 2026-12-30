@@ -7,6 +7,7 @@ import { Bookmark, LayoutDashboard, Pin, Plus, Settings, Tv, Search } from "luci
 import { useDroppable } from "@dnd-kit/core"
 import { toast } from "sonner"
 import { setCategoryPinned } from "@/actions/categories"
+import { AnimatedItem } from "@/components/animated-item"
 import { cn } from "@/lib/utils"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Input } from "@/components/ui/input"
@@ -15,6 +16,7 @@ export type SidebarCategory = {
   id: string
   name: string
   emoji: string | null
+  description: string | null
   pinnedPosition: number | null
   sectionId: string | null
 }
@@ -33,7 +35,16 @@ const primaryNav = [
   { href: "/saved", label: "Saved for later", icon: Bookmark },
 ] as const
 
-function CategoryNavRow({ category }: { category: SidebarCategory }) {
+function CategoryNavRow({
+  category,
+  flashing,
+  onFlashEnd,
+}: {
+  category: SidebarCategory
+  /** A channel was just dropped here */
+  flashing: boolean
+  onFlashEnd: () => void
+}) {
   const pathname = usePathname()
   const href = `/categories/${category.id}`
   const active = pathname === href || pathname.startsWith(`${href}/`)
@@ -67,6 +78,13 @@ function CategoryNavRow({ category }: { category: SidebarCategory }) {
         isOver && "bg-primary/12 ring-2 ring-primary/40 ring-inset"
       )}
     >
+      {flashing && (
+        <span
+          aria-hidden
+          onAnimationEnd={onFlashEnd}
+          className="pointer-events-none absolute inset-0 animate-drop-flash rounded-lg bg-primary/20 opacity-0 ring-2 ring-primary/50 ring-inset"
+        />
+      )}
       <Link
         href={href}
         className={cn(
@@ -102,10 +120,14 @@ export function Sidebar({
   categories,
   sections,
   user,
+  flashedCategoryId,
+  onFlashEnd,
 }: {
   categories: SidebarCategory[]
   sections: SidebarSection[]
   user: SidebarUser
+  flashedCategoryId: string | null
+  onFlashEnd: () => void
 }) {
   const pathname = usePathname()
   const [search, setSearch] = useState("")
@@ -128,7 +150,7 @@ export function Sidebar({
   ].filter((group) => group.categories.length > 0)
 
   return (
-    <aside className="hidden md:flex w-60 lg:w-64 shrink-0 flex-col min-h-0 self-stretch overflow-hidden border-r border-border/80 bg-sidebar text-sidebar-foreground shadow-[1px_0_0_0_oklch(0_0_0/0.04)] dark:shadow-[1px_0_0_0_oklch(1_0_0/0.06)]">
+    <aside className="vt-sidebar hidden md:flex w-60 lg:w-64 shrink-0 flex-col min-h-0 self-stretch overflow-hidden border-r border-border/80 bg-sidebar text-sidebar-foreground shadow-[1px_0_0_0_oklch(0_0_0/0.04)] dark:shadow-[1px_0_0_0_oklch(1_0_0/0.06)]">
       <div className="px-4 py-5 border-b border-sidebar-border">
         <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-lg tracking-tight">
           <img src="/logo.svg" alt="" className="size-6" />
@@ -184,16 +206,24 @@ export function Sidebar({
             <p className="text-xs text-muted-foreground px-2 py-2">No results.</p>
           ) : (
             groups.map((group) => (
-              <div key={group.id} className="space-y-0.5 pt-2 first:pt-0">
-                {sections.length > 0 && (
-                  <p className="truncate px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                    {group.name}
-                  </p>
-                )}
-                {group.categories.map((c) => (
-                  <CategoryNavRow key={c.id} category={c} />
-                ))}
-              </div>
+              <AnimatedItem key={group.id} layer="in-sidebar">
+                <div className="space-y-0.5 pt-2 first:pt-0">
+                  {sections.length > 0 && (
+                    <p className="truncate px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                      {group.name}
+                    </p>
+                  )}
+                  {group.categories.map((c) => (
+                    <AnimatedItem key={c.id} name={`side-${c.id}`} layer="in-sidebar">
+                      <CategoryNavRow
+                        category={c}
+                        flashing={c.id === flashedCategoryId}
+                        onFlashEnd={onFlashEnd}
+                      />
+                    </AnimatedItem>
+                  ))}
+                </div>
+              </AnimatedItem>
             ))
           )}
         </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useLayoutEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
 
 export function useScrollRestoration<T extends HTMLElement>() {
@@ -10,14 +10,18 @@ export function useScrollRestoration<T extends HTMLElement>() {
   // during the programmatic scroll don't overwrite the saved position with 0.
   const restoringRef = useRef(false)
 
-  useEffect(() => {
+  // A layout effect, so the old route's listener is gone before the new content can
+  // clamp the scroll position. That also means there is nothing to save on the way out.
+  useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
 
     const key = `scroll:${pathname}`
+    // A route's loading.tsx is showing in place of the page.
+    const isLoading = () => el.querySelector("[data-route-loading]") !== null
 
     const save = () => {
-      if (!restoringRef.current) {
+      if (!restoringRef.current && !isLoading()) {
         sessionStorage.setItem(key, String(el.scrollTop))
       }
     }
@@ -27,23 +31,23 @@ export function useScrollRestoration<T extends HTMLElement>() {
     const target = saved ? parseInt(saved, 10) : 0
 
     const timers: ReturnType<typeof setTimeout>[] = []
-    let rafId: number
+    let rafId = 0
+    let observer: MutationObserver | undefined
 
-    if (target > 0) {
-      restoringRef.current = true
-
-      const tryRestore = () => {
-        // scrollTo with instant behavior works more reliably on iOS Safari
-        // than direct scrollTop assignment.
-        el.scrollTo({ top: target, behavior: "instant" })
-        if (el.scrollTop >= target - 1) {
-          restoringRef.current = false
-        }
+    const tryRestore = () => {
+      // scrollTo with instant behavior works more reliably on iOS Safari
+      // than direct scrollTop assignment.
+      el.scrollTo({ top: target, behavior: "instant" })
+      if (el.scrollTop >= target - 1) {
+        restoringRef.current = false
       }
+    }
 
-      // Try at multiple points because Server Component content may stream in
-      // after the first attempt, leaving scrollHeight too small to reach the
-      // target. Each retry catches a later paint cycle.
+    // Try at multiple points because Server Component content may stream in
+    // after the first attempt, leaving scrollHeight too small to reach the
+    // target. Each retry catches a later paint cycle.
+    const restore = () => {
+      restoringRef.current = true
       tryRestore()
       rafId = requestAnimationFrame(tryRestore)
       timers.push(
@@ -56,12 +60,30 @@ export function useScrollRestoration<T extends HTMLElement>() {
       )
     }
 
+    // Someone who starts scrolling the skeleton shouldn't be yanked away afterwards.
+    const cancelWait = () => observer?.disconnect()
+
+    if (target > 0) {
+      if (isLoading()) {
+        observer = new MutationObserver(() => {
+          if (isLoading()) return
+          cancelWait()
+          restore()
+        })
+        observer.observe(el, { childList: true, subtree: true })
+        el.addEventListener("wheel", cancelWait, { passive: true })
+        el.addEventListener("touchmove", cancelWait, { passive: true })
+      } else {
+        restore()
+      }
+    }
+
     return () => {
-      // Save the current position before the pathname changes so we capture
-      // the exact scroll state right as the user leaves this route.
-      sessionStorage.setItem(key, String(el.scrollTop))
       restoringRef.current = false
       el.removeEventListener("scroll", save)
+      el.removeEventListener("wheel", cancelWait)
+      el.removeEventListener("touchmove", cancelWait)
+      cancelWait()
       cancelAnimationFrame(rafId)
       timers.forEach(clearTimeout)
     }

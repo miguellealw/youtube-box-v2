@@ -71,7 +71,7 @@ function DraggableGrip({ subscription }: { subscription: Subscription }) {
 const SUBS_LAYOUT_KEY = "youtube-box:subs-layout"
 type SubsLayout = "stacked" | "grid"
 
-function ChannelSkeletonStacked() {
+export function ChannelSkeletonStacked() {
   return (
     <li className="flex items-center gap-3 rounded-lg border p-3">
       <Skeleton className="hidden md:block h-9 w-9 rounded-md shrink-0" />
@@ -113,6 +113,8 @@ export function SubscriptionList({
   const [search, setSearch] = useState("")
   const [layout, setLayout] = useState<SubsLayout>("stacked")
   const [fetchingAll, setFetchingAll] = useState(false)
+  // Channels that just took the place of skeletons; only these fade in.
+  const [arrivedIds, setArrivedIds] = useState<ReadonlySet<string>>(new Set())
   const sentinelRef = useRef<HTMLDivElement>(null)
   // Ref to avoid stale closure in the observer callback
   const nextTokenRef = useRef<string | null>(null)
@@ -139,6 +141,7 @@ export function SubscriptionList({
   useEffect(() => {
     loadPage()
       .then(({ items, nextPageToken }) => {
+        setArrivedIds(new Set(items.map((s) => s.channelId)))
         setItems(dedupeSubscriptionsByChannelId(items))
         setNextPageToken(nextPageToken)
         nextTokenRef.current = nextPageToken
@@ -170,6 +173,7 @@ export function SubscriptionList({
           setLoadingMore(true)
           loadPage(nextTokenRef.current)
             .then(({ items: newItems, nextPageToken }) => {
+              setArrivedIds(new Set(newItems.map((s) => s.channelId)))
               setItems((prev) =>
                 dedupeSubscriptionsByChannelId([...prev, ...newItems])
               )
@@ -284,7 +288,11 @@ export function SubscriptionList({
           <Input
             placeholder="Search subscriptions…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              // Rows that a search brings back didn't replace a skeleton.
+              setArrivedIds(new Set())
+            }}
             className="w-full sm:max-w-sm"
           />
           <div
@@ -337,7 +345,10 @@ export function SubscriptionList({
               layout === "grid" ? (
                 <li
                   key={sub.channelId}
-                  className="relative flex flex-col items-center overflow-visible rounded-lg border pt-11 pb-3 px-3 gap-2 text-center"
+                  className={cn(
+                    "relative flex flex-col items-center overflow-visible rounded-lg border pt-11 pb-3 px-3 gap-2 text-center",
+                    arrivedIds.has(sub.channelId) && "animate-in fade-in-0 duration-300"
+                  )}
                 >
                   <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex w-full items-start justify-end gap-2 px-1 md:justify-between [&>*]:pointer-events-auto">
                     <DraggableGrip subscription={sub} />
@@ -381,7 +392,10 @@ export function SubscriptionList({
               ) : (
                 <li
                   key={sub.channelId}
-                  className="flex items-center gap-3 rounded-lg border p-3"
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg border p-3",
+                    arrivedIds.has(sub.channelId) && "animate-in fade-in-0 duration-300"
+                  )}
                 >
                   <DraggableGrip subscription={sub} />
                   <ChannelInfoDialog

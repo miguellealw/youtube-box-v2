@@ -21,6 +21,12 @@ const videoSchema = z.object({
   isShort: z.boolean().optional(),
 })
 
+const removedSchema = videoSchema.extend({
+  durationSeconds: z.number().int().nonnegative().nullable(),
+  isShort: z.boolean(),
+  savedAt: z.date(),
+})
+
 async function requireAuth() {
   const session = await auth()
   if (!session?.user?.id) throw new Error("Unauthorized")
@@ -98,12 +104,28 @@ export async function restoreVideo(videoId: string) {
   revalidatePath("/saved")
 }
 
+/** Returns the removed row, if there was one, so it can be passed to `undoUnsaveVideo`. */
 export async function unsaveVideo(videoId: string) {
   const userId = await requireAuth()
 
-  await db
+  const [row] = await db
     .delete(savedVideos)
     .where(and(eq(savedVideos.userId, userId), eq(savedVideos.videoId, videoId)))
+    .returning()
+
+  revalidatePath("/saved")
+  return row ?? null
+}
+
+/** Keeps the original `savedAt`. A video saved again since the removal is left as it is. */
+export async function undoUnsaveVideo(input: z.input<typeof removedSchema>) {
+  const userId = await requireAuth()
+  const data = removedSchema.parse(input)
+
+  await db
+    .insert(savedVideos)
+    .values({ ...data, userId })
+    .onConflictDoNothing()
 
   revalidatePath("/saved")
 }

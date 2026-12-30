@@ -40,6 +40,14 @@ export function AssignChannelDialog({
   const [newCategoryName, setNewCategoryName] = useState("")
   const [createError, setCreateError] = useState<string | null>(null)
   const [categorySearch, setCategorySearch] = useState("")
+  // A server refresh (e.g. an undone removal) is newer than what's held here.
+  // Compared by content: unassigned channels get a new empty array on every render.
+  const serverKey = assignedCategoryIds.join()
+  const [previousServerKey, setPreviousServerKey] = useState(serverKey)
+  if (serverKey !== previousServerKey) {
+    setPreviousServerKey(serverKey)
+    setAssigned(new Set(assignedCategoryIds))
+  }
 
   function handleOpenChange(next: boolean) {
     setOpen(next)

@@ -3,6 +3,7 @@
 import Image from "next/image"
 import { Bookmark, CheckCircle2, Circle } from "lucide-react"
 import { ProgressBar } from "@/components/video-progress"
+import { usePop } from "@/hooks/use-pop"
 import { cn } from "@/lib/utils"
 import type { Video } from "@/lib/youtube"
 
@@ -61,12 +62,15 @@ function SaveButton({
   onToggle: () => void
   className?: string
 }) {
+  const { pop, iconProps } = usePop()
+
   return (
     <button
       type="button"
       onClick={(e) => {
         e.preventDefault()
         e.stopPropagation()
+        pop()
         onToggle()
       }}
       aria-label={isSaved ? "Remove from saved" : "Save for later"}
@@ -76,7 +80,7 @@ function SaveButton({
         className
       )}
     >
-      <Bookmark className={cn("h-4 w-4", isSaved && "fill-white")} />
+      <Bookmark {...iconProps} className={cn("h-4 w-4", isSaved && "fill-white", iconProps.className)} />
     </button>
   )
 }
@@ -98,9 +102,12 @@ export function ShortCard({
   isSaved?: boolean
   onToggleSaved?: () => void
 }) {
+  const { pop, iconProps } = usePop()
+
   function handleToggleWatched(e: React.MouseEvent) {
     e.preventDefault()
     e.stopPropagation()
+    if (!isPending) pop()
     onToggleWatched?.()
   }
 
@@ -147,9 +154,9 @@ export function ShortCard({
           )}
         >
           {isWatched ? (
-            <CheckCircle2 className="h-5 w-5 fill-white text-black/60" />
+            <CheckCircle2 {...iconProps} className={cn("h-5 w-5 fill-white text-black/60", iconProps.className)} />
           ) : (
-            <Circle className="h-5 w-5" />
+            <Circle {...iconProps} className={cn("h-5 w-5", iconProps.className)} />
           )}
           {isWatched && <span className="inline text-xs font-medium leading-none">Watched</span>}
         </button>
@@ -201,9 +208,12 @@ export function VideoCard({
   channelThumbnail?: string | null
   sizes?: string
 }) {
+  const { pop, iconProps } = usePop()
+
   function handleToggleWatched(e: React.MouseEvent) {
     e.preventDefault()
     e.stopPropagation()
+    if (!isPending) pop()
     onToggleWatched?.()
   }
 
@@ -264,9 +274,9 @@ export function VideoCard({
           )}
         >
           {isWatched ? (
-            <CheckCircle2 className="h-5 w-5 fill-white text-black/60" />
+            <CheckCircle2 {...iconProps} className={cn("h-5 w-5 fill-white text-black/60", iconProps.className)} />
           ) : (
-            <Circle className="h-5 w-5" />
+            <Circle {...iconProps} className={cn("h-5 w-5", iconProps.className)} />
           )}
           {isWatched && <span className="inline text-xs font-medium leading-none">Watched</span>}
         </button>

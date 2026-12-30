@@ -18,6 +18,7 @@ import { Plus, Check, Loader2, ListPlus } from "lucide-react"
 import { toast } from "sonner"
 import { signOutAction } from "@/actions/auth"
 import type { Subscription, SubscriptionPage } from "@/lib/youtube"
+import { cn } from "@/lib/utils"
 
 function formatSubscriberCount(count: string) {
   const n = parseInt(count, 10)
@@ -58,7 +59,16 @@ export function AddChannelsDialog({
   const [search, setSearch] = useState("")
   const [assigned, setAssigned] = useState(new Set(initialAssignedIds))
   const [pendingId, setPendingId] = useState<string | null>(null)
+  const [previousAssignedIds, setPreviousAssignedIds] = useState(initialAssignedIds)
+  // A server refresh (e.g. an undone removal) is newer than what's held here.
+  if (initialAssignedIds !== previousAssignedIds) {
+    setPreviousAssignedIds(initialAssignedIds)
+    setAssigned(new Set(initialAssignedIds))
+  }
   const [loadingAll, setLoadingAll] = useState(false)
+  // Channels that just took the place of skeletons; only these fade in.
+  const [arrivedIds, setArrivedIds] = useState<ReadonlySet<string>>(new Set())
+  const markArrived = (subs: Subscription[]) => setArrivedIds(new Set(subs.map((s) => s.channelId)))
   const scrollRef = useRef<HTMLDivElement>(null)
   const nextTokenRef = useRef<string | null>(null)
   const loadingMoreRef = useRef(false)
@@ -87,6 +97,7 @@ export function AddChannelsDialog({
     setInitialLoading(true)
     loadPage()
       .then(({ items, nextPageToken }) => {
+        markArrived(items)
         setItems(items)
         setNextPageToken(nextPageToken)
         nextTokenRef.current = nextPageToken
@@ -109,6 +120,7 @@ export function AddChannelsDialog({
       let token: string | null = nextTokenRef.current
       while (token) {
         const { items: newItems, nextPageToken } = await loadPage(token)
+        markArrived(newItems)
         setItems((prev) => [...prev, ...newItems])
         setNextPageToken(nextPageToken)
         nextTokenRef.current = nextPageToken
@@ -136,6 +148,7 @@ export function AddChannelsDialog({
       setLoadingMore(true)
       loadPage(nextTokenRef.current)
         .then(({ items: newItems, nextPageToken }) => {
+          markArrived(newItems)
           setItems((prev) => [...prev, ...newItems])
           setNextPageToken(nextPageToken)
           nextTokenRef.current = nextPageToken
@@ -188,7 +201,14 @@ export function AddChannelsDialog({
   )
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        // Already loaded rows shouldn't fade again when the dialog reopens.
+        if (next) setArrivedIds(new Set())
+      }}
+    >
       <DialogTrigger
         render={
           <button
@@ -200,14 +220,18 @@ export function AddChannelsDialog({
         <ListPlus className="h-3.5 w-3.5" />
         Add channels
       </DialogTrigger>
-      <DialogContent className="flex flex-col max-h-[80vh] overflow-hidden sm:max-w-md md:max-w-lg">
+      <DialogContent className="flex flex-col max-h-[80vh] overflow-hidden max-sm:h-[85dvh] sm:max-w-md md:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add channels to category</DialogTitle>
         </DialogHeader>
         <Input
           placeholder="Search subscriptions…"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            // Rows that a search brings back didn't replace a skeleton.
+            setArrivedIds(new Set())
+          }}
         />
         <div
           ref={scrollRef}
@@ -243,7 +267,10 @@ export function AddChannelsDialog({
                   return (
                     <li
                       key={sub.channelId}
-                      className="flex items-center gap-3 rounded-lg border p-3"
+                      className={cn(
+                        "flex items-center gap-3 rounded-lg border p-3",
+                        arrivedIds.has(sub.channelId) && "animate-in fade-in-0 duration-300"
+                      )}
                     >
                       {sub.channelThumbnail ? (
                         <Image

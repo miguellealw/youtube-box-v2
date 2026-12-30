@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useDeferredValue, useState } from "react"
 import Image from "next/image"
 import {
   Dialog,
@@ -8,8 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { AnimatedItem } from "@/components/animated-item"
 import { Button } from "@/components/ui/button"
-import { removeChannel } from "@/actions/channels"
+import { removeChannel, restoreChannel } from "@/actions/channels"
+import { undoToast } from "@/lib/undo-toast"
 import { ExternalLink, X, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import type { Category } from "@/db/schema"
@@ -48,7 +50,18 @@ export function ChannelInfoDialog({
           next.delete(categoryId)
           return next
         })
-        toast.success("Removed from category")
+        const { removed } = result
+        if (removed) {
+          const name = categories.find((c) => c.id === categoryId)?.name ?? "category"
+          undoToast(
+            `Removed from ${name}`,
+            async () => {
+              await restoreChannel(categoryId, removed)
+              setAssigned((prev) => new Set(prev).add(categoryId))
+            },
+            `Could not add the channel back to ${name}`
+          )
+        }
       }
     } catch {
       toast.error("Failed to remove. Please try again.")
@@ -56,8 +69,6 @@ export function ChannelInfoDialog({
       setPendingCategoryId(null)
     }
   }
-
-  const assignedCategories = categories.filter((cat) => assigned.has(cat.id))
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -102,44 +113,62 @@ export function ChannelInfoDialog({
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             Categories
           </p>
-          {assignedCategories.length > 0 ? (
-            <ul className="space-y-1">
-              {assignedCategories.map((cat) => {
-                const isPending = pendingCategoryId === cat.id
-                return (
-                  <li
-                    key={cat.id}
-                    className="flex items-center gap-2 rounded-md px-3 py-2 text-sm bg-muted/50"
-                  >
-                    <span className="text-base leading-none shrink-0">
-                      {cat.emoji ?? "📁"}
-                    </span>
-                    <span className="flex-1">{cat.name}</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={!!pendingCategoryId}
-                      onClick={() => handleRemove(cat.id)}
-                      aria-label={`Remove from ${cat.name}`}
-                    >
-                      {isPending ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <X className="size-3.5" />
-                      )}
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Not added to any categories yet.
-            </p>
-          )}
+          <AssignedList
+            categories={categories}
+            assigned={assigned}
+            pendingCategoryId={pendingCategoryId}
+            onRemove={handleRemove}
+          />
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+// Mounts with the dialog, so deferring only animates changes made while it's open.
+function AssignedList({
+  categories,
+  assigned,
+  pendingCategoryId,
+  onRemove,
+}: {
+  categories: Category[]
+  assigned: ReadonlySet<string>
+  pendingCategoryId: string | null
+  onRemove: (categoryId: string) => void
+}) {
+  const listedSet = useDeferredValue(assigned)
+  const listed = categories.filter((cat) => listedSet.has(cat.id))
+
+  return (
+    <>
+      <ul className={listed.length > 0 ? "space-y-1" : "hidden"}>
+        {listed.map((cat) => (
+          <AnimatedItem key={cat.id}>
+            <li className="flex items-center gap-2 rounded-md px-3 py-2 text-sm bg-muted/50">
+              <span className="text-base leading-none shrink-0">{cat.emoji ?? "📁"}</span>
+              <span className="flex-1">{cat.name}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={!!pendingCategoryId}
+                onClick={() => onRemove(cat.id)}
+                aria-label={`Remove from ${cat.name}`}
+              >
+                {pendingCategoryId === cat.id ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <X className="size-3.5" />
+                )}
+              </Button>
+            </li>
+          </AnimatedItem>
+        ))}
+      </ul>
+      {listed.length === 0 && (
+        <p className="text-sm text-muted-foreground">Not added to any categories yet.</p>
+      )}
+    </>
   )
 }

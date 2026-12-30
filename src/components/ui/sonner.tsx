@@ -3,14 +3,19 @@
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { useSheetOpen } from "@/hooks/use-sheet"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
+  // A toast at the bottom would cover a bottom sheet's controls.
+  const sheetOpen = useSheetOpen()
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      position={sheetOpen ? "top-center" : "bottom-right"}
+      mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 0.5rem)" }}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />

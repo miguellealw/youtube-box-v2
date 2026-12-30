@@ -1,14 +1,16 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useDeferredValue, useEffect, useState } from "react"
 import Image from "next/image"
+import { AnimatedItem } from "@/components/animated-item"
 import { CategoryFeed } from "@/components/category-feed"
 import { AddChannelsDialog } from "@/components/add-channels-dialog"
 import { cn } from "@/lib/utils"
 import type { CategoryChannel } from "@/db/schema"
 import { X, Pencil, Loader2 } from "lucide-react"
 import { toast } from "sonner"
-import { removeChannel } from "@/actions/channels"
+import { removeChannel, restoreChannel } from "@/actions/channels"
+import { undoToast } from "@/lib/undo-toast"
 
 export function CategoryPageFeed({
   categoryId,
@@ -56,7 +58,23 @@ export function CategoryPageFeed({
           const next = prev.filter((id) => id !== ch.channelId)
           return next.length === 0 ? null : next
         })
-        toast.success(`Removed ${ch.channelName}`)
+        const { removed } = result
+        if (removed) {
+          const index = localChannels.findIndex((c) => c.channelId === ch.channelId)
+          undoToast(
+            `Removed ${ch.channelName}`,
+            async () => {
+              await restoreChannel(categoryId, removed)
+              setLocalChannels((prev) =>
+                prev.some((c) => c.channelId === removed.channelId)
+                  ? prev
+                  : prev.toSpliced(index, 0, removed)
+              )
+              setRefreshKey((k) => k + 1)
+            },
+            `Could not restore ${ch.channelName}`
+          )
+        }
         setRefreshKey((k) => k + 1)
       } else {
         toast.error(`Could not remove ${ch.channelName}`)
@@ -69,10 +87,12 @@ export function CategoryPageFeed({
   }
 
   // At most three mobile rows, filled in order so the wrapped layout keeps the same sequence.
-  const rowCount = Math.min(3, Math.ceil(localChannels.length / 3))
-  const rowSize = Math.ceil(localChannels.length / rowCount)
+  // Deferred so that pills animate when one is removed or restored.
+  const listedChannels = useDeferredValue(localChannels)
+  const rowCount = Math.min(3, Math.ceil(listedChannels.length / 3))
+  const rowSize = Math.ceil(listedChannels.length / rowCount)
   const channelRows = Array.from({ length: rowCount }, (_, i) =>
-    localChannels.slice(i * rowSize, (i + 1) * rowSize)
+    listedChannels.slice(i * rowSize, (i + 1) * rowSize)
   )
 
   return (
@@ -94,9 +114,58 @@ export function CategoryPageFeed({
 
               if (isEditMode) {
                 return (
-                  <span
-                    key={ch.channelId}
-                    className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                  <AnimatedItem key={ch.channelId} name={`pill-${ch.channelId}`}>
+                    <span
+                      className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                    >
+                      {ch.channelThumbnail && (
+                        <Image
+                          src={ch.channelThumbnail}
+                          alt=""
+                          width={16}
+                          height={16}
+                          className="rounded-full"
+                        />
+                      )}
+                      {ch.channelName}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${ch.channelName}`}
+                        disabled={!!removingChannelId}
+                        onClick={() => handleRemove(ch)}
+                        className={cn(
+                          "ml-0.5 rounded-full p-0.5 transition-colors",
+                          "hover:bg-destructive/15 hover:text-destructive",
+                          "disabled:opacity-50 disabled:pointer-events-none"
+                        )}
+                      >
+                        {isRemoving ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <X className="h-3 w-3" />
+                        )}
+                      </button>
+                    </span>
+                    </AnimatedItem>
+                  )
+                }
+
+                const isFiltering = activeChannelIds !== null
+                const isSelected =
+                  !isFiltering || (activeChannelIds?.includes(ch.channelId) ?? false)
+                return (
+                  <AnimatedItem key={ch.channelId} name={`pill-${ch.channelId}`}>
+                  <button
+                    type="button"
+                    onClick={() => toggleChannelFilter(ch.channelId)}
+                    aria-pressed={isSelected}
+                    className={cn(
+                      "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-colors",
+                      isFiltering && !isSelected && "opacity-45",
+                      isFiltering &&
+                        isSelected &&
+                        "border-primary bg-primary/10 ring-1 ring-primary/25"
+                    )}
                   >
                     {ch.channelThumbnail && (
                       <Image
@@ -108,55 +177,8 @@ export function CategoryPageFeed({
                       />
                     )}
                     {ch.channelName}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${ch.channelName}`}
-                      disabled={!!removingChannelId}
-                      onClick={() => handleRemove(ch)}
-                      className={cn(
-                        "ml-0.5 rounded-full p-0.5 transition-colors",
-                        "hover:bg-destructive/15 hover:text-destructive",
-                        "disabled:opacity-50 disabled:pointer-events-none"
-                      )}
-                    >
-                      {isRemoving ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <X className="h-3 w-3" />
-                      )}
-                    </button>
-                  </span>
-                )
-              }
-
-              const isFiltering = activeChannelIds !== null
-              const isSelected =
-                !isFiltering || (activeChannelIds?.includes(ch.channelId) ?? false)
-              return (
-                <button
-                  key={ch.channelId}
-                  type="button"
-                  onClick={() => toggleChannelFilter(ch.channelId)}
-                  aria-pressed={isSelected}
-                  className={cn(
-                    "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-colors",
-                    isFiltering && !isSelected && "opacity-45",
-                    isFiltering &&
-                      isSelected &&
-                      "border-primary bg-primary/10 ring-1 ring-primary/25"
-                  )}
-                >
-                  {ch.channelThumbnail && (
-                    <Image
-                      src={ch.channelThumbnail}
-                      alt=""
-                      width={16}
-                      height={16}
-                      className="rounded-full"
-                    />
-                  )}
-                  {ch.channelName}
-                </button>
+                  </button>
+                </AnimatedItem>
               )
             })}
             </div>

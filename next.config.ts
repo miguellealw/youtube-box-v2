@@ -1,6 +1,9 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
+  experimental: {
+    viewTransition: true,
+  },
   images: {
     minimumCacheTTL: 2592000,
     deviceSizes: [640, 1080, 1920],

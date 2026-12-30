@@ -23,6 +23,7 @@ import {
   type SidebarSection,
   type SidebarUser,
 } from "@/components/sidebar"
+import { ShellDataProvider } from "@/components/shell-data"
 import { toast } from "sonner"
 import type { Subscription } from "@/lib/youtube"
 
@@ -40,18 +41,21 @@ export function DashboardLayoutClient({
   categories,
   sections,
   user,
+  hasProgress,
   header,
   children,
 }: {
   categories: SidebarCategory[]
   sections: SidebarSection[]
   user: SidebarUser
+  hasProgress: boolean
   header: ReactNode
   children: ReactNode
 }) {
   const router = useRouter()
   const scrollRef = useScrollRestoration<HTMLDivElement>()
   const [dragging, setDragging] = useState<Subscription | null>(null)
+  const [flashedCategoryId, setFlashedCategoryId] = useState<string | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -93,6 +97,7 @@ export function DashboardLayoutClient({
       try {
         const result = await assignChannel(overData.categoryId, meta)
         if (result.success) {
+          setFlashedCategoryId(overData.categoryId)
           toast.success(
             overData.categoryName
               ? `${subscription.channelName} → ${overData.categoryName}`
@@ -121,12 +126,20 @@ export function DashboardLayoutClient({
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      <div className="flex h-[100dvh] max-h-[100dvh] min-h-0 w-full shrink-0 overflow-hidden">
-        <Sidebar categories={categories} sections={sections} user={user} />
+      <div data-app-shell className="flex h-[100dvh] max-h-[100dvh] min-h-0 w-full shrink-0 overflow-hidden">
+        <Sidebar
+          categories={categories}
+          sections={sections}
+          user={user}
+          flashedCategoryId={flashedCategoryId}
+          onFlashEnd={() => setFlashedCategoryId(null)}
+        />
         <div ref={scrollRef} className="flex min-h-0 flex-1 min-w-0 flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-muted/25">
           {header}
           <main className="relative px-4 pt-4 pb-7 md:px-7 md:pt-7">
-            {children}
+            <ShellDataProvider value={{ categories, sections, hasProgress }}>
+              {children}
+            </ShellDataProvider>
           </main>
           <div className="h-[calc(5rem+env(safe-area-inset-bottom,0px))] shrink-0 md:hidden" aria-hidden="true" />
         </div>

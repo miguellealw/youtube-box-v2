@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { FolderPlus, Loader2, Pencil } from "lucide-react"
+import { Loader2, Pencil } from "lucide-react"
 import { toast } from "sonner"
 import { deleteSection, saveSection } from "@/actions/sections"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Dialog,
@@ -20,16 +21,25 @@ export function SectionDialog({
   section,
   sections,
   categories,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   /** Omit to create a new section */
   section?: Section
   sections: Section[]
   categories: { id: string; name: string; emoji: string | null; sectionId: string | null }[]
+  /** Pass both to open the dialog from elsewhere. No trigger button is rendered then. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const controlled = controlledOpen !== undefined
+  const open = controlledOpen ?? ownOpen
+  const setOpen = onOpenChange ?? setOwnOpen
   const [name, setName] = useState("")
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [pending, startTransition] = useTransition()
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   function handleOpenChange(next: boolean) {
     if (next) {
@@ -62,23 +72,12 @@ export function SectionDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
-        className={buttonVariants(
-          section ? { variant: "ghost", size: "icon-sm" } : { variant: "outline" }
-        )}
-      >
-        {section ? (
-          <>
-            <Pencil className="h-3.5 w-3.5" />
-            <span className="sr-only">Edit section {section.name}</span>
-          </>
-        ) : (
-          <>
-            <FolderPlus className="h-4 w-4" />
-            New Section
-          </>
-        )}
-      </DialogTrigger>
+      {!controlled && section && (
+        <DialogTrigger className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
+          <Pencil className="h-3.5 w-3.5" />
+          <span className="sr-only">Edit section {section.name}</span>
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{section ? "Edit section" : "New section"}</DialogTitle>
@@ -132,7 +131,7 @@ export function SectionDialog({
                 variant="ghost"
                 className="text-destructive hover:text-destructive"
                 disabled={pending}
-                onClick={() => run(() => deleteSection(section.id), "Could not delete the section")}
+                onClick={() => setConfirmOpen(true)}
               >
                 Delete section
               </Button>
@@ -144,6 +143,25 @@ export function SectionDialog({
             </Button>
           </div>
         </form>
+        {/* Inside DialogContent so Base UI treats it as a nested dialog */}
+        {section && (
+          <ConfirmDialog
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            title="Delete section?"
+            description={
+              <>
+                &ldquo;{section.name}&rdquo; will be deleted. The categories in it are kept.
+              </>
+            }
+            confirmLabel="Delete section"
+            errorMessage="Could not delete the section"
+            onConfirm={async () => {
+              await deleteSection(section.id)
+              setOpen(false)
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
