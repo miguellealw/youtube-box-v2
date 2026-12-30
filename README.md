@@ -75,45 +75,54 @@ NextAuth v5 uses the Google provider with `youtube.readonly` scope and `offline`
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 24 (see `.nvmrc`; 22 or newer works)
+- [pnpm](https://pnpm.io) (the version is pinned in `package.json`)
 - A PostgreSQL database
 - An Upstash Redis instance
 - A Google Cloud project with the YouTube Data API v3 enabled and OAuth 2.0 credentials
 
 ### Environment variables
 
-Create a `.env.local` file:
+Copy the example file, then fill in the values:
 
-```
-DATABASE_URL=postgresql://...
-GOOGLE_CLIENT_ID=...
-GOOGLE_CLIENT_SECRET=...
-NEXTAUTH_SECRET=...
-UPSTASH_REDIS_REST_URL=...
-UPSTASH_REDIS_REST_TOKEN=...
+```bash
+cp .env.example .env.local
 ```
 
 ### Setup
 
 ```bash
 # Install dependencies
-npm install
+pnpm install
 
 # Run database migrations
-npx drizzle-kit push
+pnpm db:migrate
 
 # Start the dev server
-npm run dev
+pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) to sign in and start organizing.
+
+## Database changes
+
+1. Edit `src/db/schema.ts`
+2. Run `pnpm db:generate` to create a migration in `migrations/`, and review the SQL
+3. Run `pnpm db:migrate` to apply it, and commit the migration with the schema change
+
+Don't use `drizzle-kit push`. It changes the database without recording the migration, so a later `db:migrate` tries to apply it again and fails. A database that was set up that way needs its missing rows added to `drizzle.__drizzle_migrations` before `db:migrate` will work.
 
 ## Scripts
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start development server |
-| `npm run build` | Production build |
-| `npm run start` | Start production server |
-| `npx drizzle-kit push` | Push schema changes to database |
-| `npx drizzle-kit studio` | Open Drizzle Studio (database GUI) |
+| `pnpm dev` | Start development server |
+| `pnpm build` | Production build |
+| `pnpm start` | Start production server |
+| `pnpm lint` | Run ESLint |
+| `pnpm format` | Format files with Prettier |
+| `pnpm format:check` | Check formatting without writing |
+| `pnpm typecheck` | Generate route types and type check |
+| `pnpm db:generate` | Create a migration from schema changes |
+| `pnpm db:migrate` | Apply pending migrations |
+| `pnpm db:studio` | Open Drizzle Studio (database GUI) |

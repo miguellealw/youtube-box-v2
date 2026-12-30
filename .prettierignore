@@ -1,0 +1,6 @@
+.next
+node_modules
+migrations
+pnpm-lock.yaml
+next-env.d.ts
+*.md
