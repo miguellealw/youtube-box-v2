@@ -89,6 +89,8 @@ Copy the example file, then fill in the values:
 cp .env.example .env.local
 ```
 
+The server checks these when it starts and lists any that are missing or malformed (see `src/env.ts`). Add new variables there and to `.env.example`.
+
 ### Setup
 
 ```bash
@@ -122,6 +124,8 @@ Don't use `drizzle-kit push`. It changes the database without recording the migr
 | `pnpm lint` | Run ESLint |
 | `pnpm format` | Format files with Prettier |
 | `pnpm format:check` | Check formatting without writing |
+| `pnpm test` | Run the tests once |
+| `pnpm test:watch` | Re-run tests on change |
 | `pnpm typecheck` | Generate route types and type check |
 | `pnpm db:generate` | Create a migration from schema changes |
 | `pnpm db:migrate` | Apply pending migrations |
