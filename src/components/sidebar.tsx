@@ -3,7 +3,15 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, useTransition } from "react"
-import { Bookmark, LayoutDashboard, Pin, Plus, Settings, Tv, Search } from "lucide-react"
+import {
+  Bookmark,
+  LayoutDashboard,
+  Pin,
+  Plus,
+  Settings,
+  Tv,
+  Search,
+} from "lucide-react"
 import { useDroppable } from "@dnd-kit/core"
 import { toast } from "sonner"
 import { setCategoryPinned } from "@/actions/categories"
@@ -56,7 +64,11 @@ function CategoryNavRow({
       try {
         await setCategoryPinned(category.id, !isPinned)
       } catch {
-        toast.error(isPinned ? "Could not unpin the category" : "Could not pin the category")
+        toast.error(
+          isPinned
+            ? "Could not unpin the category"
+            : "Could not pin the category",
+        )
       }
     })
   }
@@ -75,7 +87,7 @@ function CategoryNavRow({
       ref={setNodeRef}
       className={cn(
         "group relative rounded-lg transition-colors",
-        isOver && "bg-primary/12 ring-2 ring-primary/40 ring-inset"
+        isOver && "bg-primary/12 ring-2 ring-primary/40 ring-inset",
       )}
     >
       {flashing && (
@@ -91,10 +103,12 @@ function CategoryNavRow({
           "flex items-center gap-3 rounded-lg py-2 pl-3 pr-9 text-sm font-medium transition-colors",
           active
             ? "bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-sidebar-border/80"
-            : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+            : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
         )}
       >
-        <span className="text-sm leading-none shrink-0">{category.emoji ?? "📁"}</span>
+        <span className="text-sm leading-none shrink-0">
+          {category.emoji ?? "📁"}
+        </span>
         <span className="truncate">{category.name}</span>
       </Link>
       <button
@@ -107,7 +121,7 @@ function CategoryNavRow({
         className={cn(
           "absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-opacity hover:bg-muted hover:text-foreground disabled:opacity-40",
           !isPinned &&
-            "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60"
+            "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60",
         )}
       >
         <Pin className={cn("h-3.5 w-3.5", isPinned && "fill-current")} />
@@ -132,7 +146,7 @@ export function Sidebar({
   const pathname = usePathname()
   const [search, setSearch] = useState("")
   const filteredCategories = categories.filter((c) =>
-    c.name.toLowerCase().includes(search.toLowerCase())
+    c.name.toLowerCase().includes(search.toLowerCase()),
   )
   const unpinned = filteredCategories.filter((c) => c.pinnedPosition === null)
   const groups = [
@@ -146,13 +160,20 @@ export function Sidebar({
       name: s.name,
       categories: unpinned.filter((c) => c.sectionId === s.id),
     })),
-    { id: "other", name: "Other", categories: unpinned.filter((c) => c.sectionId === null) },
+    {
+      id: "other",
+      name: "Other",
+      categories: unpinned.filter((c) => c.sectionId === null),
+    },
   ].filter((group) => group.categories.length > 0)
 
   return (
     <aside className="vt-sidebar hidden md:flex w-60 lg:w-64 shrink-0 flex-col min-h-0 self-stretch overflow-hidden border-r border-border/80 bg-sidebar text-sidebar-foreground shadow-[1px_0_0_0_oklch(0_0_0/0.04)] dark:shadow-[1px_0_0_0_oklch(1_0_0/0.06)]">
       <div className="px-4 py-5 border-b border-sidebar-border">
-        <Link href="/dashboard" className="flex items-center gap-2 font-semibold text-lg tracking-tight">
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2 font-semibold text-lg tracking-tight"
+        >
           <img src="/logo.svg" alt="" className="size-6" />
           YouTube Box
         </Link>
@@ -167,7 +188,7 @@ export function Sidebar({
               "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               pathname === href || pathname.startsWith(href + "/")
                 ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm ring-1 ring-sidebar-border/80"
-                : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
             )}
           >
             <Icon className="h-4 w-4 opacity-90" />
@@ -198,12 +219,17 @@ export function Sidebar({
           {categories.length === 0 ? (
             <p className="text-xs text-muted-foreground px-2 py-2 leading-relaxed">
               No categories yet.{" "}
-              <Link href="/categories/new" className="underline hover:text-foreground">
+              <Link
+                href="/categories/new"
+                className="underline hover:text-foreground"
+              >
                 Create one
               </Link>
             </p>
           ) : filteredCategories.length === 0 ? (
-            <p className="text-xs text-muted-foreground px-2 py-2">No results.</p>
+            <p className="text-xs text-muted-foreground px-2 py-2">
+              No results.
+            </p>
           ) : (
             groups.map((group) => (
               <AnimatedItem key={group.id} layer="in-sidebar">
@@ -214,7 +240,11 @@ export function Sidebar({
                     </p>
                   )}
                   {group.categories.map((c) => (
-                    <AnimatedItem key={c.id} name={`side-${c.id}`} layer="in-sidebar">
+                    <AnimatedItem
+                      key={c.id}
+                      name={`side-${c.id}`}
+                      layer="in-sidebar"
+                    >
                       <CategoryNavRow
                         category={c}
                         flashing={c.id === flashedCategoryId}
@@ -236,7 +266,7 @@ export function Sidebar({
             "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
             pathname === "/categories/new"
               ? "bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-sidebar-border/80"
-              : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+              : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
           )}
         >
           <Plus className="h-4 w-4 opacity-90" />
@@ -250,17 +280,24 @@ export function Sidebar({
             "flex items-center gap-3 rounded-lg px-3 py-2 transition-colors",
             pathname === "/settings" || pathname === "/categories"
               ? "bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-sidebar-border/80"
-              : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+              : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
           )}
         >
           {user.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={user.image} alt="" referrerPolicy="no-referrer" className="size-8 shrink-0 rounded-full object-cover" />
+            <img
+              src={user.image}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="size-8 shrink-0 rounded-full object-cover"
+            />
           ) : (
             <div className="size-8 shrink-0 rounded-full bg-muted" />
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{user.name ?? user.email}</p>
+            <p className="truncate text-sm font-medium">
+              {user.name ?? user.email}
+            </p>
             <p className="text-xs text-muted-foreground">Settings</p>
           </div>
           <Settings className="h-4 w-4 shrink-0 opacity-90" />

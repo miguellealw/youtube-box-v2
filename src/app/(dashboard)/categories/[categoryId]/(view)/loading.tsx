@@ -26,10 +26,20 @@ export default function Loading() {
           <div className="flex items-center gap-3">
             {category ? (
               <>
-                <ViewTransition name={`category-emoji-${category.id}`} share="morph" default="none">
-                  <span className="text-2xl leading-none shrink-0">{category.emoji ?? "📁"}</span>
+                <ViewTransition
+                  name={`category-emoji-${category.id}`}
+                  share="morph"
+                  default="none"
+                >
+                  <span className="text-2xl leading-none shrink-0">
+                    {category.emoji ?? "📁"}
+                  </span>
                 </ViewTransition>
-                <ViewTransition name={`category-name-${category.id}`} share="morph" default="none">
+                <ViewTransition
+                  name={`category-name-${category.id}`}
+                  share="morph"
+                  default="none"
+                >
                   <h1 className="text-2xl font-bold">{category.name}</h1>
                 </ViewTransition>
               </>
@@ -39,7 +49,9 @@ export default function Loading() {
             <Skeleton className="h-5 w-20 rounded-full" />
           </div>
           {category?.description && (
-            <p className="text-muted-foreground text-sm mt-1">{category.description}</p>
+            <p className="text-muted-foreground text-sm mt-1">
+              {category.description}
+            </p>
           )}
         </div>
         <Link

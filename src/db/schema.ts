@@ -39,7 +39,7 @@ export const accounts = pgTable(
   },
   (account) => [
     primaryKey({ columns: [account.provider, account.providerAccountId] }),
-  ]
+  ],
 )
 
 export const sessions = pgTable("session", {
@@ -57,7 +57,7 @@ export const verificationTokens = pgTable(
     token: text("token").notNull(),
     expires: timestamp("expires", { mode: "date" }).notNull(),
   },
-  (vt) => [primaryKey({ columns: [vt.identifier, vt.token] })]
+  (vt) => [primaryKey({ columns: [vt.identifier, vt.token] })],
 )
 
 // ─── App tables ───────────────────────────────────────────────────────────────
@@ -126,7 +126,7 @@ export const watchedVideos = pgTable(
     videoId: text("videoId").notNull(),
     watchedAt: timestamp("watchedAt", { mode: "date" }).defaultNow().notNull(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.videoId] })]
+  (t) => [primaryKey({ columns: [t.userId, t.videoId] })],
 )
 
 export const savedVideos = pgTable(
@@ -145,7 +145,7 @@ export const savedVideos = pgTable(
     isShort: boolean("isShort").default(false).notNull(),
     savedAt: timestamp("savedAt", { mode: "date" }).defaultNow().notNull(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.videoId] })]
+  (t) => [primaryKey({ columns: [t.userId, t.videoId] })],
 )
 
 export const watchProgress = pgTable(
@@ -164,7 +164,7 @@ export const watchProgress = pgTable(
     durationSeconds: integer("durationSeconds").notNull(),
     updatedAt: timestamp("updatedAt", { mode: "date" }).defaultNow().notNull(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.videoId] })]
+  (t) => [primaryKey({ columns: [t.userId, t.videoId] })],
 )
 
 /** A missing row means every setting is at its default. */

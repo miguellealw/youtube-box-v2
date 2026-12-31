@@ -59,7 +59,8 @@ export function AddChannelsDialog({
   const [search, setSearch] = useState("")
   const [assigned, setAssigned] = useState(new Set(initialAssignedIds))
   const [pendingId, setPendingId] = useState<string | null>(null)
-  const [previousAssignedIds, setPreviousAssignedIds] = useState(initialAssignedIds)
+  const [previousAssignedIds, setPreviousAssignedIds] =
+    useState(initialAssignedIds)
   // A server refresh (e.g. an undone removal) is newer than what's held here.
   if (initialAssignedIds !== previousAssignedIds) {
     setPreviousAssignedIds(initialAssignedIds)
@@ -68,7 +69,8 @@ export function AddChannelsDialog({
   const [loadingAll, setLoadingAll] = useState(false)
   // Channels that just took the place of skeletons; only these fade in.
   const [arrivedIds, setArrivedIds] = useState<ReadonlySet<string>>(new Set())
-  const markArrived = (subs: Subscription[]) => setArrivedIds(new Set(subs.map((s) => s.channelId)))
+  const markArrived = (subs: Subscription[]) =>
+    setArrivedIds(new Set(subs.map((s) => s.channelId)))
   const scrollRef = useRef<HTMLDivElement>(null)
   const nextTokenRef = useRef<string | null>(null)
   const loadingMoreRef = useRef(false)
@@ -127,7 +129,9 @@ export function AddChannelsDialog({
         token = nextPageToken
       }
     } catch {
-      setError("Failed to load all subscriptions. Search results may be incomplete.")
+      setError(
+        "Failed to load all subscriptions. Search results may be incomplete.",
+      )
     } finally {
       loadingAllRef.current = false
       setLoadingAll(false)
@@ -142,7 +146,13 @@ export function AddChannelsDialog({
 
   const handleScroll = useCallback(() => {
     const el = scrollRef.current
-    if (!el || loadingMoreRef.current || loadingAllRef.current || !nextTokenRef.current) return
+    if (
+      !el ||
+      loadingMoreRef.current ||
+      loadingAllRef.current ||
+      !nextTokenRef.current
+    )
+      return
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 200) {
       loadingMoreRef.current = true
       setLoadingMore(true)
@@ -197,7 +207,7 @@ export function AddChannelsDialog({
   }
 
   const filtered = items.filter((s) =>
-    s.channelName.toLowerCase().includes(search.toLowerCase())
+    s.channelName.toLowerCase().includes(search.toLowerCase()),
   )
 
   return (
@@ -238,12 +248,15 @@ export function AddChannelsDialog({
           onScroll={handleScroll}
           className="flex-1 overflow-y-auto min-h-0 -mx-4 px-4"
         >
-          {error && (
-            error === "reauth_required" ? (
+          {error &&
+            (error === "reauth_required" ? (
               <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm my-2">
-                <p className="font-medium text-destructive">YouTube access has expired</p>
+                <p className="font-medium text-destructive">
+                  YouTube access has expired
+                </p>
                 <p className="mt-1 text-muted-foreground">
-                  Your YouTube connection needs to be renewed. Please sign out and sign back in.
+                  Your YouTube connection needs to be renewed. Please sign out
+                  and sign back in.
                 </p>
                 <form action={signOutAction} className="mt-3">
                   <button
@@ -256,11 +269,12 @@ export function AddChannelsDialog({
               </div>
             ) : (
               <p className="text-sm text-destructive py-2">{error}</p>
-            )
-          )}
+            ))}
           <ul className="space-y-1.5 pb-2">
             {initialLoading
-              ? Array.from({ length: 6 }).map((_, i) => <ChannelSkeleton key={i} />)
+              ? Array.from({ length: 6 }).map((_, i) => (
+                  <ChannelSkeleton key={i} />
+                ))
               : filtered.map((sub) => {
                   const isAdded = assigned.has(sub.channelId)
                   const isPending = pendingId === sub.channelId
@@ -269,7 +283,8 @@ export function AddChannelsDialog({
                       key={sub.channelId}
                       className={cn(
                         "flex items-center gap-3 rounded-lg border p-3",
-                        arrivedIds.has(sub.channelId) && "animate-in fade-in-0 duration-300"
+                        arrivedIds.has(sub.channelId) &&
+                          "animate-in fade-in-0 duration-300",
                       )}
                     >
                       {sub.channelThumbnail ? (
@@ -284,10 +299,13 @@ export function AddChannelsDialog({
                         <div className="h-10 w-10 rounded-full bg-muted shrink-0" />
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate">{sub.channelName}</p>
+                        <p className="font-medium text-sm truncate">
+                          {sub.channelName}
+                        </p>
                         {sub.subscriberCount && (
                           <p className="text-xs text-muted-foreground">
-                            {formatSubscriberCount(sub.subscriberCount)} subscribers
+                            {formatSubscriberCount(sub.subscriberCount)}{" "}
+                            subscribers
                           </p>
                         )}
                       </div>
@@ -320,11 +338,14 @@ export function AddChannelsDialog({
               Loading all subscriptions…
             </p>
           )}
-          {!initialLoading && !loadingAll && !nextPageToken && items.length > 0 && (
-            <p className="text-center text-xs text-muted-foreground pb-4">
-              All {items.length} subscriptions loaded
-            </p>
-          )}
+          {!initialLoading &&
+            !loadingAll &&
+            !nextPageToken &&
+            items.length > 0 && (
+              <p className="text-center text-xs text-muted-foreground pb-4">
+                All {items.length} subscriptions loaded
+              </p>
+            )}
         </div>
       </DialogContent>
     </Dialog>

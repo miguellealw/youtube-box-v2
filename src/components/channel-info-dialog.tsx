@@ -30,7 +30,9 @@ export function ChannelInfoDialog({
 }) {
   const [open, setOpen] = useState(false)
   const [assigned, setAssigned] = useState(new Set(assignedCategoryIds))
-  const [pendingCategoryId, setPendingCategoryId] = useState<string | null>(null)
+  const [pendingCategoryId, setPendingCategoryId] = useState<string | null>(
+    null,
+  )
 
   function handleOpenChange(next: boolean) {
     setOpen(next)
@@ -52,14 +54,15 @@ export function ChannelInfoDialog({
         })
         const { removed } = result
         if (removed) {
-          const name = categories.find((c) => c.id === categoryId)?.name ?? "category"
+          const name =
+            categories.find((c) => c.id === categoryId)?.name ?? "category"
           undoToast(
             `Removed from ${name}`,
             async () => {
               await restoreChannel(categoryId, removed)
               setAssigned((prev) => new Set(prev).add(categoryId))
             },
-            `Could not add the channel back to ${name}`
+            `Could not add the channel back to ${name}`,
           )
         }
       }
@@ -72,11 +75,7 @@ export function ChannelInfoDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="contents"
-      >
+      <button type="button" onClick={() => setOpen(true)} className="contents">
         {children}
       </button>
       <DialogContent className="sm:max-w-sm">
@@ -146,7 +145,9 @@ function AssignedList({
         {listed.map((cat) => (
           <AnimatedItem key={cat.id}>
             <li className="flex items-center gap-2 rounded-md px-3 py-2 text-sm bg-muted/50">
-              <span className="text-base leading-none shrink-0">{cat.emoji ?? "📁"}</span>
+              <span className="text-base leading-none shrink-0">
+                {cat.emoji ?? "📁"}
+              </span>
               <span className="flex-1">{cat.name}</span>
               <Button
                 type="button"
@@ -167,7 +168,9 @@ function AssignedList({
         ))}
       </ul>
       {listed.length === 0 && (
-        <p className="text-sm text-muted-foreground">Not added to any categories yet.</p>
+        <p className="text-sm text-muted-foreground">
+          Not added to any categories yet.
+        </p>
       )}
     </>
   )

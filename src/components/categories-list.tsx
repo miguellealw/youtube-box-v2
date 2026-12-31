@@ -85,7 +85,11 @@ export function CategoriesList({
                     {section?.name ?? "Other"}
                   </h2>
                   {section && (
-                    <SectionDialog section={section} sections={sections} categories={items} />
+                    <SectionDialog
+                      section={section}
+                      sections={sections}
+                      categories={items}
+                    />
                   )}
                   {section && !search && sections.length > 1 && (
                     <div className="ml-auto flex">
@@ -104,7 +108,10 @@ export function CategoriesList({
                         variant="ghost"
                         size="icon-sm"
                         aria-label={`Move ${section.name} down`}
-                        disabled={moving || section.id === sections[sections.length - 1].id}
+                        disabled={
+                          moving ||
+                          section.id === sections[sections.length - 1].id
+                        }
                         onClick={() => move(section.id, 1)}
                       >
                         <ChevronDown />
@@ -114,10 +121,14 @@ export function CategoriesList({
                 </div>
               )}
               {group.categories.length === 0 && (
-                <p className="text-sm text-muted-foreground">No categories in this section.</p>
+                <p className="text-sm text-muted-foreground">
+                  No categories in this section.
+                </p>
               )}
               {/* Stays mounted so the last row can animate out. */}
-              <ul className={group.categories.length > 0 ? "space-y-2" : "hidden"}>
+              <ul
+                className={group.categories.length > 0 ? "space-y-2" : "hidden"}
+              >
                 {group.categories.map((category) => (
                   <AnimatedItem key={category.id} name={`row-${category.id}`}>
                     <li className="flex items-center gap-4 rounded-lg border p-4">
@@ -137,10 +148,15 @@ export function CategoriesList({
                           </p>
                         )}
                       </div>
-                      <Badge variant="secondary">{category.channelCount} channels</Badge>
+                      <Badge variant="secondary">
+                        {category.channelCount} channels
+                      </Badge>
                       <Link
                         href={`/categories/${category.id}/edit`}
-                        className={buttonVariants({ variant: "ghost", size: "icon" })}
+                        className={buttonVariants({
+                          variant: "ghost",
+                          size: "icon",
+                        })}
                       >
                         <Pencil className="h-4 w-4" />
                         <span className="sr-only">Edit</span>
@@ -175,8 +191,9 @@ export function CategoriesList({
           description={
             <>
               &ldquo;{deleting.name}&rdquo; has {deleting.channelCount}{" "}
-              {deleting.channelCount === 1 ? "channel" : "channels"}. Deleting the category removes
-              those assignments, but the channels stay in your YouTube subscriptions.
+              {deleting.channelCount === 1 ? "channel" : "channels"}. Deleting
+              the category removes those assignments, but the channels stay in
+              your YouTube subscriptions.
             </>
           }
           confirmLabel="Delete category"

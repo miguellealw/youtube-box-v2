@@ -11,7 +11,9 @@ import { invalidate, CACHE_KEYS } from "@/lib/cache"
 const removedChannelSchema = z.object({
   channelId: z.string().min(1).max(100),
   channelName: z.string().max(200),
-  channelThumbnail: z.union([z.url({ protocol: /^https$/ }), z.literal("")]).nullable(),
+  channelThumbnail: z
+    .union([z.url({ protocol: /^https$/ }), z.literal("")])
+    .nullable(),
   subscriberCount: z.string().max(40).nullable(),
   addedAt: z.date(),
 })
@@ -46,7 +48,7 @@ export async function assignChannel(
     channelName: string
     channelThumbnail: string
     subscriberCount: string
-  }
+  },
 ) {
   const userId = await requireAuth()
   await verifyCategory(categoryId, userId)
@@ -77,8 +79,8 @@ export async function removeChannel(channelId: string, categoryId: string) {
     .where(
       and(
         eq(categoryChannels.channelId, channelId),
-        eq(categoryChannels.categoryId, categoryId)
-      )
+        eq(categoryChannels.categoryId, categoryId),
+      ),
     )
     .returning()
 
@@ -90,7 +92,7 @@ export async function removeChannel(channelId: string, categoryId: string) {
 /** Puts back a channel returned by `removeChannel`, unless it has been added again since. */
 export async function restoreChannel(
   categoryId: string,
-  channel: z.input<typeof removedChannelSchema>
+  channel: z.input<typeof removedChannelSchema>,
 ) {
   const userId = await requireAuth()
   await verifyCategory(categoryId, userId)
@@ -103,11 +105,12 @@ export async function restoreChannel(
     .where(
       and(
         eq(categoryChannels.channelId, data.channelId),
-        eq(categoryChannels.categoryId, categoryId)
-      )
+        eq(categoryChannels.categoryId, categoryId),
+      ),
     )
     .limit(1)
-  if (!existing) await db.insert(categoryChannels).values({ ...data, categoryId, userId })
+  if (!existing)
+    await db.insert(categoryChannels).values({ ...data, categoryId, userId })
 
   await refreshCategory(categoryId)
 }

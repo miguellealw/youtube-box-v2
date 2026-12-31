@@ -19,39 +19,51 @@ export default async function DashboardPage() {
   const session = await auth()
   const userId = session!.user!.id!
 
-  const [userCategories, allChannels, inProgress, sections, sectionItems] = await Promise.all([
-    db.select().from(categories).where(eq(categories.userId, userId)).orderBy(categories.pinnedPosition, categories.name),
-    db.select().from(categoryChannels).where(eq(categoryChannels.userId, userId)),
-    db
-      .select()
-      .from(watchProgress)
-      .where(eq(watchProgress.userId, userId))
-      .orderBy(desc(watchProgress.updatedAt))
-      .limit(12),
-    db
-      .select({ id: categorySections.id, name: categorySections.name })
-      .from(categorySections)
-      .where(eq(categorySections.userId, userId))
-      .orderBy(categorySections.position, categorySections.createdAt),
-    db
-      .select({
-        categoryId: categorySectionItems.categoryId,
-        sectionId: categorySectionItems.sectionId,
-      })
-      .from(categorySectionItems)
-      .innerJoin(categorySections, eq(categorySections.id, categorySectionItems.sectionId))
-      .where(eq(categorySections.userId, userId)),
-  ])
+  const [userCategories, allChannels, inProgress, sections, sectionItems] =
+    await Promise.all([
+      db
+        .select()
+        .from(categories)
+        .where(eq(categories.userId, userId))
+        .orderBy(categories.pinnedPosition, categories.name),
+      db
+        .select()
+        .from(categoryChannels)
+        .where(eq(categoryChannels.userId, userId)),
+      db
+        .select()
+        .from(watchProgress)
+        .where(eq(watchProgress.userId, userId))
+        .orderBy(desc(watchProgress.updatedAt))
+        .limit(12),
+      db
+        .select({ id: categorySections.id, name: categorySections.name })
+        .from(categorySections)
+        .where(eq(categorySections.userId, userId))
+        .orderBy(categorySections.position, categorySections.createdAt),
+      db
+        .select({
+          categoryId: categorySectionItems.categoryId,
+          sectionId: categorySectionItems.sectionId,
+        })
+        .from(categorySectionItems)
+        .innerJoin(
+          categorySections,
+          eq(categorySections.id, categorySectionItems.sectionId),
+        )
+        .where(eq(categorySections.userId, userId)),
+    ])
 
-  const sectionByCategory = new Map(sectionItems.map((i) => [i.categoryId, i.sectionId]))
-
-  const channelsByCategory = allChannels.reduce<Record<string, typeof allChannels>>(
-    (acc, ch) => {
-      ;(acc[ch.categoryId] ??= []).push(ch)
-      return acc
-    },
-    {}
+  const sectionByCategory = new Map(
+    sectionItems.map((i) => [i.categoryId, i.sectionId]),
   )
+
+  const channelsByCategory = allChannels.reduce<
+    Record<string, typeof allChannels>
+  >((acc, ch) => {
+    ;(acc[ch.categoryId] ??= []).push(ch)
+    return acc
+  }, {})
 
   const thumbnails: Record<string, string> = {}
   for (const ch of allChannels) {
@@ -61,8 +73,8 @@ export default async function DashboardPage() {
     thumbnails,
     await lookUpThumbnails(
       userId,
-      inProgress.map((row) => row.channelId).filter((id) => !thumbnails[id])
-    )
+      inProgress.map((row) => row.channelId).filter((id) => !thumbnails[id]),
+    ),
   )
 
   return (
@@ -103,12 +115,18 @@ export default async function DashboardPage() {
           <p className="text-base">No categories yet.</p>
           <p className="text-sm">
             Create a category, then add channels from your{" "}
-            <Link href="/subscriptions" className="underline hover:text-foreground">
+            <Link
+              href="/subscriptions"
+              className="underline hover:text-foreground"
+            >
               subscriptions
             </Link>
             .
           </p>
-          <Link href="/categories/new" className={buttonVariants({ variant: "outline" })}>
+          <Link
+            href="/categories/new"
+            className={buttonVariants({ variant: "outline" })}
+          >
             Create category
           </Link>
         </div>

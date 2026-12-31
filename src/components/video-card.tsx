@@ -11,13 +11,22 @@ export function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600)
   const m = Math.floor((seconds % 3600) / 60)
   const s = seconds % 60
-  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+  if (h > 0)
+    return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
   return `${m}:${String(s).padStart(2, "0")}`
 }
 
 // Modified and non-primary clicks keep the browser's link behaviour.
 export function playInApp(e: React.MouseEvent, onPlay?: () => void) {
-  if (!onPlay || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  if (
+    !onPlay ||
+    e.button !== 0 ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.shiftKey ||
+    e.altKey
+  )
+    return
   e.preventDefault()
   onPlay()
 }
@@ -76,11 +85,16 @@ function SaveButton({
       aria-label={isSaved ? "Remove from saved" : "Save for later"}
       className={cn(
         "absolute right-1.5 rounded-full bg-black/60 p-1 text-white transition-opacity",
-        isSaved ? "opacity-100" : "opacity-0 group-hover:opacity-80 hover:!opacity-100 focus-visible:opacity-100 max-sm:opacity-70",
-        className
+        isSaved
+          ? "opacity-100"
+          : "opacity-0 group-hover:opacity-80 hover:!opacity-100 focus-visible:opacity-100 max-sm:opacity-70",
+        className,
       )}
     >
-      <Bookmark {...iconProps} className={cn("h-4 w-4", isSaved && "fill-white", iconProps.className)} />
+      <Bookmark
+        {...iconProps}
+        className={cn("h-4 w-4", isSaved && "fill-white", iconProps.className)}
+      />
     </button>
   )
 }
@@ -119,7 +133,7 @@ export function ShortCard({
       onClick={(e) => playInApp(e, onPlay)}
       className={cn(
         "group relative block overflow-hidden rounded-xl border border-border/80 bg-muted shadow-sm ring-1 ring-foreground/5 transition-all hover:border-border hover:shadow-md hover:ring-primary/10",
-        isWatched && "opacity-50 grayscale"
+        isWatched && "opacity-50 grayscale",
       )}
     >
       <div className="relative aspect-[9/16] overflow-hidden">
@@ -150,19 +164,36 @@ export function ShortCard({
             "max-sm:bg-black/40 max-sm:p-1",
             isWatched
               ? "opacity-100 max-sm:pr-2"
-              : "opacity-0 group-hover:opacity-80 hover:!opacity-100 max-sm:opacity-70"
+              : "opacity-0 group-hover:opacity-80 hover:!opacity-100 max-sm:opacity-70",
           )}
         >
           {isWatched ? (
-            <CheckCircle2 {...iconProps} className={cn("h-5 w-5 fill-white text-black/60", iconProps.className)} />
+            <CheckCircle2
+              {...iconProps}
+              className={cn(
+                "h-5 w-5 fill-white text-black/60",
+                iconProps.className,
+              )}
+            />
           ) : (
-            <Circle {...iconProps} className={cn("h-5 w-5", iconProps.className)} />
+            <Circle
+              {...iconProps}
+              className={cn("h-5 w-5", iconProps.className)}
+            />
           )}
-          {isWatched && <span className="inline text-xs font-medium leading-none">Watched</span>}
+          {isWatched && (
+            <span className="inline text-xs font-medium leading-none">
+              Watched
+            </span>
+          )}
         </button>
 
         {onToggleSaved && (
-          <SaveButton isSaved={isSaved} onToggle={onToggleSaved} className="top-7" />
+          <SaveButton
+            isSaved={isSaved}
+            onToggle={onToggleSaved}
+            className="top-7"
+          />
         )}
 
         {/* duration badge */}
@@ -179,7 +210,9 @@ export function ShortCard({
           </p>
           <div className="flex items-center justify-between text-[10px] text-white/70">
             <span className="truncate">{video.channelName}</span>
-            <span className="shrink-0 ml-1">{formatRelativeTime(video.publishedAt)}</span>
+            <span className="shrink-0 ml-1">
+              {formatRelativeTime(video.publishedAt)}
+            </span>
           </div>
         </div>
       </div>
@@ -225,7 +258,7 @@ export function VideoCard({
       onClick={(e) => playInApp(e, onPlay)}
       className={cn(
         "group flex flex-col gap-2 overflow-hidden rounded-xl border border-border/80 bg-card text-card-foreground shadow-sm ring-foreground/5 ring-1 transition-all hover:border-border hover:shadow-md hover:ring-primary/10",
-        isWatched && "opacity-50 grayscale"
+        isWatched && "opacity-50 grayscale",
       )}
     >
       <div className="relative aspect-video bg-muted overflow-hidden">
@@ -241,13 +274,17 @@ export function VideoCard({
           <div className="absolute inset-0 bg-muted" />
         )}
         {onToggleSaved && (
-          <SaveButton isSaved={isSaved} onToggle={onToggleSaved} className="top-1.5" />
+          <SaveButton
+            isSaved={isSaved}
+            onToggle={onToggleSaved}
+            className="top-1.5"
+          />
         )}
         {video.liveStatus && (
           <span
             className={cn(
               "absolute bottom-1.5 right-1.5 rounded px-1 py-0.5 text-[11px] font-semibold uppercase leading-none text-white",
-              video.liveStatus === "live" ? "bg-red-600" : "bg-black/80"
+              video.liveStatus === "live" ? "bg-red-600" : "bg-black/80",
             )}
           >
             {video.liveStatus === "live" ? "Live" : "Upcoming"}
@@ -270,15 +307,28 @@ export function VideoCard({
             "max-sm:bg-black/40 max-sm:p-1",
             isWatched
               ? "opacity-100 max-sm:pr-2"
-              : "opacity-0 group-hover:opacity-80 hover:!opacity-100 max-sm:opacity-70"
+              : "opacity-0 group-hover:opacity-80 hover:!opacity-100 max-sm:opacity-70",
           )}
         >
           {isWatched ? (
-            <CheckCircle2 {...iconProps} className={cn("h-5 w-5 fill-white text-black/60", iconProps.className)} />
+            <CheckCircle2
+              {...iconProps}
+              className={cn(
+                "h-5 w-5 fill-white text-black/60",
+                iconProps.className,
+              )}
+            />
           ) : (
-            <Circle {...iconProps} className={cn("h-5 w-5", iconProps.className)} />
+            <Circle
+              {...iconProps}
+              className={cn("h-5 w-5", iconProps.className)}
+            />
           )}
-          {isWatched && <span className="inline text-xs font-medium leading-none">Watched</span>}
+          {isWatched && (
+            <span className="inline text-xs font-medium leading-none">
+              Watched
+            </span>
+          )}
         </button>
       </div>
       <div className="px-3 pb-3 pt-0.5 space-y-1">
@@ -300,7 +350,8 @@ export function VideoCard({
           </div>
           <p className="truncate">
             {video.liveStatus === "upcoming"
-              ? video.scheduledStartTime && formatScheduledStart(video.scheduledStartTime)
+              ? video.scheduledStartTime &&
+                formatScheduledStart(video.scheduledStartTime)
               : [
                   video.viewCount !== undefined && formatViews(video.viewCount),
                   formatRelativeTime(video.publishedAt),

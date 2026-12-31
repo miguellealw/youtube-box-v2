@@ -27,7 +27,12 @@ export function SectionDialog({
   /** Omit to create a new section */
   section?: Section
   sections: Section[]
-  categories: { id: string; name: string; emoji: string | null; sectionId: string | null }[]
+  categories: {
+    id: string
+    name: string
+    emoji: string | null
+    sectionId: string | null
+  }[]
   /** Pass both to open the dialog from elsewhere. No trigger button is rendered then. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -45,7 +50,11 @@ export function SectionDialog({
     if (next) {
       setName(section?.name ?? "")
       setSelected(
-        new Set(categories.filter((c) => section && c.sectionId === section.id).map((c) => c.id))
+        new Set(
+          categories
+            .filter((c) => section && c.sectionId === section.id)
+            .map((c) => c.id),
+        ),
       )
     }
     setOpen(next)
@@ -73,7 +82,9 @@ export function SectionDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {!controlled && section && (
-        <DialogTrigger className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
+        <DialogTrigger
+          className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+        >
           <Pencil className="h-3.5 w-3.5" />
           <span className="sr-only">Edit section {section.name}</span>
         </DialogTrigger>
@@ -87,8 +98,13 @@ export function SectionDialog({
           onSubmit={(e) => {
             e.preventDefault()
             run(
-              () => saveSection({ id: section?.id, name, categoryIds: [...selected] }),
-              "Could not save the section"
+              () =>
+                saveSection({
+                  id: section?.id,
+                  name,
+                  categoryIds: [...selected],
+                }),
+              "Could not save the section",
             )
           }}
         >
@@ -114,10 +130,16 @@ export function SectionDialog({
                       checked={selected.has(category.id)}
                       onChange={() => toggle(category.id)}
                     />
-                    <span className="leading-none">{category.emoji ?? "📁"}</span>
-                    <span className="flex-1 min-w-0 truncate">{category.name}</span>
+                    <span className="leading-none">
+                      {category.emoji ?? "📁"}
+                    </span>
+                    <span className="flex-1 min-w-0 truncate">
+                      {category.name}
+                    </span>
                     {other && (
-                      <span className="text-xs text-muted-foreground truncate">in {other.name}</span>
+                      <span className="text-xs text-muted-foreground truncate">
+                        in {other.name}
+                      </span>
                     )}
                   </label>
                 </li>
@@ -151,7 +173,8 @@ export function SectionDialog({
             title="Delete section?"
             description={
               <>
-                &ldquo;{section.name}&rdquo; will be deleted. The categories in it are kept.
+                &ldquo;{section.name}&rdquo; will be deleted. The categories in
+                it are kept.
               </>
             }
             confirmLabel="Delete section"

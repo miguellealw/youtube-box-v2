@@ -15,7 +15,9 @@ export default function Loading() {
     <div data-route-loading className="space-y-6 max-w-3xl w-full">
       <div>
         <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-muted-foreground text-sm mt-1">Your account and preferences.</p>
+        <p className="text-muted-foreground text-sm mt-1">
+          Your account and preferences.
+        </p>
       </div>
       {CARDS.map(([title, height]) => (
         <Card key={title}>

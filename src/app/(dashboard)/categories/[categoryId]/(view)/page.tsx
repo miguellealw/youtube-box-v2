@@ -44,16 +44,28 @@ export default async function CategoryPage({
       <div className="flex flex-wrap items-start justify-between gap-3 mt-4">
         <div>
           <div className="flex items-center gap-3">
-            <ViewTransition name={`category-emoji-${category.id}`} share="morph" default="none">
-              <span className="text-2xl leading-none shrink-0">{category.emoji ?? "📁"}</span>
+            <ViewTransition
+              name={`category-emoji-${category.id}`}
+              share="morph"
+              default="none"
+            >
+              <span className="text-2xl leading-none shrink-0">
+                {category.emoji ?? "📁"}
+              </span>
             </ViewTransition>
-            <ViewTransition name={`category-name-${category.id}`} share="morph" default="none">
+            <ViewTransition
+              name={`category-name-${category.id}`}
+              share="morph"
+              default="none"
+            >
               <h1 className="text-2xl font-bold">{category.name}</h1>
             </ViewTransition>
             <Badge variant="secondary">{channels.length} channels</Badge>
           </div>
           {category.description && (
-            <p className="text-muted-foreground text-sm mt-1">{category.description}</p>
+            <p className="text-muted-foreground text-sm mt-1">
+              {category.description}
+            </p>
           )}
         </div>
         <Link

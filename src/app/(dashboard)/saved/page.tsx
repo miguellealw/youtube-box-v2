@@ -2,9 +2,18 @@ import Link from "next/link"
 import { and, asc, desc, eq, gt, inArray, isNull, lte } from "drizzle-orm"
 import { auth } from "@/auth"
 import { db } from "@/db"
-import { categories, categoryChannels, savedVideos, watchedVideos } from "@/db/schema"
+import {
+  categories,
+  categoryChannels,
+  savedVideos,
+  watchedVideos,
+} from "@/db/schema"
 import { PullToRefresh } from "@/components/pull-to-refresh"
-import { SavedList, type SavedItem, type SavedTab } from "@/components/saved-list"
+import {
+  SavedList,
+  type SavedItem,
+  type SavedTab,
+} from "@/components/saved-list"
 import { SavedSortMenu } from "@/components/saved-sort-menu"
 import { buttonVariants } from "@/components/ui/button"
 import { lookUpThumbnails } from "@/lib/channel-thumbnails"
@@ -17,9 +26,21 @@ import { fetchVideosByIds, type Video } from "@/lib/youtube"
 const WATCHED_PAGE_SIZE = 48
 
 const TABS: { id: SavedTab; label: string; description: string }[] = [
-  { id: "saved", label: "Saved", description: `Videos are archived ${SAVED_TTL_DAYS} days after you save them.` },
-  { id: "archived", label: "Archived", description: "Saved videos that expired before you watched them." },
-  { id: "watched", label: "Watched", description: "Videos you’ve marked as watched, newest first." },
+  {
+    id: "saved",
+    label: "Saved",
+    description: `Videos are archived ${SAVED_TTL_DAYS} days after you save them.`,
+  },
+  {
+    id: "archived",
+    label: "Archived",
+    description: "Saved videos that expired before you watched them.",
+  },
+  {
+    id: "watched",
+    label: "Watched",
+    description: "Videos you’ve marked as watched, newest first.",
+  },
 ]
 
 /** Saved (unexpired) or archived (expired) videos that haven't been watched. */
@@ -29,17 +50,22 @@ async function unwatchedSaved(userId: string, tab: "saved" | "archived") {
     .from(savedVideos)
     .leftJoin(
       watchedVideos,
-      and(eq(watchedVideos.userId, savedVideos.userId), eq(watchedVideos.videoId, savedVideos.videoId))
+      and(
+        eq(watchedVideos.userId, savedVideos.userId),
+        eq(watchedVideos.videoId, savedVideos.videoId),
+      ),
     )
     .where(
       and(
         eq(savedVideos.userId, userId),
         isNull(watchedVideos.videoId),
-        (tab === "saved" ? gt : lte)(savedVideos.savedAt, savedCutoff())
-      )
+        (tab === "saved" ? gt : lte)(savedVideos.savedAt, savedCutoff()),
+      ),
     )
     // Expiring soonest first; most recently expired first.
-    .orderBy(tab === "saved" ? asc(savedVideos.savedAt) : desc(savedVideos.savedAt))
+    .orderBy(
+      tab === "saved" ? asc(savedVideos.savedAt) : desc(savedVideos.savedAt),
+    )
 
   return rows.map(({ saved }) => ({
     video: {
@@ -67,7 +93,9 @@ async function watched(userId: string, page: number) {
     .offset((page - 1) * WATCHED_PAGE_SIZE)
 
   const ids = rows.slice(0, WATCHED_PAGE_SIZE).map((r) => r.videoId)
-  const videos = ids.length ? await fetchVideosByIds(await getAccessToken(userId), ids) : []
+  const videos = ids.length
+    ? await fetchVideosByIds(await getAccessToken(userId), ids)
+    : []
 
   return {
     items: videos.map((video) => ({ video, daysLeft: undefined })),
@@ -78,7 +106,7 @@ async function watched(userId: string, page: number) {
 
 async function withChannelDetails(
   userId: string,
-  items: Omit<SavedItem, "categories" | "channelThumbnail">[]
+  items: Omit<SavedItem, "categories" | "channelThumbnail">[],
 ): Promise<SavedItem[]> {
   const memberships = items.length
     ? await db
@@ -94,8 +122,11 @@ async function withChannelDetails(
         .where(
           and(
             eq(categories.userId, userId),
-            inArray(categoryChannels.channelId, items.map((i) => i.video.channelId))
-          )
+            inArray(
+              categoryChannels.channelId,
+              items.map((i) => i.video.channelId),
+            ),
+          ),
         )
         .orderBy(categories.name)
     : []
@@ -106,12 +137,13 @@ async function withChannelDetails(
   }
   const fetched = await lookUpThumbnails(
     userId,
-    items.map((i) => i.video.channelId).filter((id) => !stored[id])
+    items.map((i) => i.video.channelId).filter((id) => !stored[id]),
   )
 
   return items.map((item) => ({
     ...item,
-    channelThumbnail: stored[item.video.channelId] ?? fetched[item.video.channelId],
+    channelThumbnail:
+      stored[item.video.channelId] ?? fetched[item.video.channelId],
     categories: memberships.filter((m) => m.channelId === item.video.channelId),
   }))
 }
@@ -150,15 +182,22 @@ export default async function SavedPage({
       }
     }
   } else {
-    items = await withChannelDetails(userId, await unwatchedSaved(userId, active.id))
+    items = await withChannelDetails(
+      userId,
+      await unwatchedSaved(userId, active.id),
+    )
   }
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <PullToRefresh />
       <div>
-        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Saved for later</h1>
-        <p className="text-muted-foreground text-sm mt-1.5 max-w-prose">{active.description}</p>
+        <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
+          Saved for later
+        </h1>
+        <p className="text-muted-foreground text-sm mt-1.5 max-w-prose">
+          {active.description}
+        </p>
       </div>
 
       <nav className="flex gap-2">
@@ -171,7 +210,7 @@ export default async function SavedPage({
               "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
               t.id === active.id
                 ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/25"
-                : "text-muted-foreground hover:text-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t.label}
@@ -184,23 +223,34 @@ export default async function SavedPage({
         <p className="text-sm text-destructive">{error}</p>
       ) : (
         <>
-          <SavedList key={`${active.id}-${page}`} tab={active.id} items={items} />
+          <SavedList
+            key={`${active.id}-${page}`}
+            tab={active.id}
+            items={items}
+          />
           {unavailable > 0 && (
             <p className="text-xs text-muted-foreground">
-              {unavailable} {unavailable === 1 ? "video is" : "videos are"} no longer available on YouTube.
+              {unavailable} {unavailable === 1 ? "video is" : "videos are"} no
+              longer available on YouTube.
             </p>
           )}
           {active.id === "watched" && (page > 1 || hasMore) && (
             <div className="flex justify-between">
               {page > 1 ? (
-                <Link href={`/saved?tab=watched&page=${page - 1}`} className={buttonVariants({ variant: "outline" })}>
+                <Link
+                  href={`/saved?tab=watched&page=${page - 1}`}
+                  className={buttonVariants({ variant: "outline" })}
+                >
                   Newer
                 </Link>
               ) : (
                 <span />
               )}
               {hasMore && (
-                <Link href={`/saved?tab=watched&page=${page + 1}`} className={buttonVariants({ variant: "outline" })}>
+                <Link
+                  href={`/saved?tab=watched&page=${page + 1}`}
+                  className={buttonVariants({ variant: "outline" })}
+                >
                   Older
                 </Link>
               )}

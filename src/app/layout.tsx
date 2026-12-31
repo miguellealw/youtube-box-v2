@@ -19,11 +19,15 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "YouTube Box",
-  description: "Watch YouTube with intention: your subscriptions in feeds you design, without the algorithm",
+  description:
+    "Watch YouTube with intention: your subscriptions in feeds you design, without the algorithm",
   appleWebApp: {
     title: "YouTube Box",
     capable: true,
-    startupImage: splashImages.map(({ file, media }) => ({ url: `/splash/${file}`, media })),
+    startupImage: splashImages.map(({ file, media }) => ({
+      url: `/splash/${file}`,
+      media,
+    })),
   },
   // Next only emits mobile-web-app-capable; iOS needs this one to show startup images.
   other: { "apple-mobile-web-app-capable": "yes" },
@@ -48,9 +52,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body
-        className={cn("min-h-full flex flex-col", geistSans.className)}
-      >
+      <body className={cn("min-h-full flex flex-col", geistSans.className)}>
         <ThemeProvider>
           <SessionProvider>
             {children}

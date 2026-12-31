@@ -35,7 +35,9 @@ export function AssignChannelDialog({
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [assigned, setAssigned] = useState(new Set(assignedCategoryIds))
-  const [pendingCategoryId, setPendingCategoryId] = useState<string | null>(null)
+  const [pendingCategoryId, setPendingCategoryId] = useState<string | null>(
+    null,
+  )
   const [creating, setCreating] = useState(false)
   const [newCategoryName, setNewCategoryName] = useState("")
   const [createError, setCreateError] = useState<string | null>(null)
@@ -107,7 +109,9 @@ export function AssignChannelDialog({
         subscriberCount: subscription.subscriberCount,
       })
       if (!add.success) {
-        toast.error("Category created but could not add this channel. Try again from the list.")
+        toast.error(
+          "Category created but could not add this channel. Try again from the list.",
+        )
         router.refresh()
         return
       }
@@ -129,11 +133,15 @@ export function AssignChannelDialog({
           <Button
             variant="outline"
             size={triggerVariant === "compact" ? "icon-sm" : "sm"}
-            className={cn(triggerVariant === "compact" ? "size-9 shrink-0" : "gap-1.5")}
+            className={cn(
+              triggerVariant === "compact" ? "size-9 shrink-0" : "gap-1.5",
+            )}
           />
         }
       >
-        <Plus className={triggerVariant === "compact" ? "size-4" : "size-3.5"} />
+        <Plus
+          className={triggerVariant === "compact" ? "size-4" : "size-3.5"}
+        />
         {triggerVariant === "compact" ? (
           <span className="sr-only">Organize</span>
         ) : (
@@ -142,7 +150,9 @@ export function AssignChannelDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-base">{subscription.channelName}</DialogTitle>
+          <DialogTitle className="text-base">
+            {subscription.channelName}
+          </DialogTitle>
         </DialogHeader>
 
         {categories.length > 0 ? (
@@ -155,7 +165,7 @@ export function AssignChannelDialog({
             <ul className="space-y-1.5 max-h-[min(40vh,16rem)] overflow-y-auto py-1 -mx-1 px-1">
               {categories
                 .filter((cat) =>
-                  cat.name.toLowerCase().includes(categorySearch.toLowerCase())
+                  cat.name.toLowerCase().includes(categorySearch.toLowerCase()),
                 )
                 .map((cat) => {
                   const isAssigned = assigned.has(cat.id)
@@ -168,7 +178,9 @@ export function AssignChannelDialog({
                         disabled={!!pendingCategoryId}
                         className="w-full flex items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors disabled:opacity-50"
                       >
-                        <span className="text-base leading-none shrink-0">{cat.emoji ?? "📁"}</span>
+                        <span className="text-base leading-none shrink-0">
+                          {cat.emoji ?? "📁"}
+                        </span>
                         <span className="flex-1 text-left">{cat.name}</span>
                         {isPending ? (
                           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
@@ -176,7 +188,9 @@ export function AssignChannelDialog({
                           <Check className="h-4 w-4 text-primary" />
                         ) : null}
                         {isAssigned && !isPending && (
-                          <Badge variant="secondary" className="text-xs">added</Badge>
+                          <Badge variant="secondary" className="text-xs">
+                            added
+                          </Badge>
                         )}
                       </button>
                     </li>
@@ -184,7 +198,7 @@ export function AssignChannelDialog({
                 })}
               {categorySearch &&
                 !categories.some((cat) =>
-                  cat.name.toLowerCase().includes(categorySearch.toLowerCase())
+                  cat.name.toLowerCase().includes(categorySearch.toLowerCase()),
                 ) && (
                   <li className="px-3 py-2 text-sm text-muted-foreground">
                     No categories match &ldquo;{categorySearch}&rdquo;
@@ -194,7 +208,8 @@ export function AssignChannelDialog({
           </div>
         ) : (
           <p className="text-sm text-muted-foreground py-1">
-            No categories yet. Create one below — this channel will be added automatically.
+            No categories yet. Create one below — this channel will be added
+            automatically.
           </p>
         )}
 

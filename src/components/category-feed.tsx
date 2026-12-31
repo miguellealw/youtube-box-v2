@@ -1,6 +1,13 @@
 "use client"
 
-import { startTransition, useDeferredValue, useEffect, useMemo, useState, ViewTransition } from "react"
+import {
+  startTransition,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  ViewTransition,
+} from "react"
 import { EyeOff, Eye } from "lucide-react"
 import { AnimatedItem } from "@/components/animated-item"
 import { VideoCard, ShortCard } from "@/components/video-card"
@@ -41,7 +48,8 @@ export function CategoryFeed({
 }) {
   const [videos, setVideos] = useState<Video[]>([])
   const [popular, setPopular] = useState<Video[]>([])
-  const { watchedSet, setWatchedSet, pendingIds, toggleWatched, markWatched } = useWatched()
+  const { watchedSet, setWatchedSet, pendingIds, toggleWatched, markWatched } =
+    useWatched()
   const [savedSet, setSavedSet] = useState<Set<string>>(new Set())
   const [hideWatched, setHideWatched] = useHideWatched()
   const [loading, setLoading] = useState(true)
@@ -96,15 +104,25 @@ export function CategoryFeed({
   // filtering animates and a freshly loaded feed never shows a half-applied filter.
   const listing = useDeferredValue(
     useMemo(
-      () => ({ loading, videos, popular, watchedSet, hideWatched, activeChannelIds }),
-      [loading, videos, popular, watchedSet, hideWatched, activeChannelIds]
-    )
+      () => ({
+        loading,
+        videos,
+        popular,
+        watchedSet,
+        hideWatched,
+        activeChannelIds,
+      }),
+      [loading, videos, popular, watchedSet, hideWatched, activeChannelIds],
+    ),
   )
 
-  const { shorts, longForm } = useMemo(() => ({
-    shorts: listing.videos.filter((v) => v.isShort),
-    longForm: listing.videos.filter((v) => !v.isShort),
-  }), [listing.videos])
+  const { shorts, longForm } = useMemo(
+    () => ({
+      shorts: listing.videos.filter((v) => v.isShort),
+      longForm: listing.videos.filter((v) => !v.isShort),
+    }),
+    [listing.videos],
+  )
 
   const { visiblePopular, visibleShorts, visibleLongForm } = useMemo(() => {
     const channelSet = listing.activeChannelIds?.length
@@ -114,7 +132,7 @@ export function CategoryFeed({
       list.filter(
         (v) =>
           (!channelSet || channelSet.has(v.channelId)) &&
-          !(listing.hideWatched && listing.watchedSet.has(v.videoId))
+          !(listing.hideWatched && listing.watchedSet.has(v.videoId)),
       )
     return {
       visiblePopular: visible(listing.popular),
@@ -125,9 +143,12 @@ export function CategoryFeed({
 
   const watchedCount = useMemo(
     () =>
-      new Set([...videos, ...popular].map((v) => v.videoId).filter((id) => watchedSet.has(id)))
-        .size,
-    [videos, popular, watchedSet]
+      new Set(
+        [...videos, ...popular]
+          .map((v) => v.videoId)
+          .filter((id) => watchedSet.has(id)),
+      ).size,
+    [videos, popular, watchedSet],
   )
 
   function setSaved(videoId: string, saved: boolean) {
@@ -147,7 +168,9 @@ export function CategoryFeed({
         await (wasSaved ? unsaveVideo(video.videoId) : saveVideo(video))
       } catch {
         setSaved(video.videoId, wasSaved)
-        toast.error(wasSaved ? "Could not remove the video" : "Could not save the video")
+        toast.error(
+          wasSaved ? "Could not remove the video" : "Could not save the video",
+        )
       }
     })
   }
@@ -156,9 +179,12 @@ export function CategoryFeed({
     if (error === "reauth_required") {
       return (
         <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm">
-          <p className="font-medium text-destructive">YouTube access has expired</p>
+          <p className="font-medium text-destructive">
+            YouTube access has expired
+          </p>
           <p className="mt-1 text-muted-foreground">
-            Your YouTube connection needs to be renewed. Please sign out and sign back in.
+            Your YouTube connection needs to be renewed. Please sign out and
+            sign back in.
           </p>
           <form action={signOutAction} className="mt-3">
             <button
@@ -188,14 +214,19 @@ export function CategoryFeed({
     return (
       <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground animate-in fade-in-0 duration-300">
         <p>No videos yet.</p>
-        <p className="text-sm mt-1">Add channels to this category to see their latest videos.</p>
+        <p className="text-sm mt-1">
+          Add channels to this category to see their latest videos.
+        </p>
       </div>
     )
   }
 
   const hasNoVisibleVideos =
-    visiblePopular.length === 0 && visibleShorts.length === 0 && visibleLongForm.length === 0
-  const hasSectionAboveLatest = visiblePopular.length > 0 || visibleShorts.length > 0
+    visiblePopular.length === 0 &&
+    visibleShorts.length === 0 &&
+    visibleLongForm.length === 0
+  const hasSectionAboveLatest =
+    visiblePopular.length > 0 || visibleShorts.length > 0
 
   const cardProps = (video: Video) => ({
     video,
@@ -206,7 +237,8 @@ export function CategoryFeed({
     onPlay: () => setPlaying(video),
     isSaved: savedSet.has(video.videoId),
     // Upcoming videos could expire from the list before they air.
-    onToggleSaved: video.liveStatus === "upcoming" ? undefined : () => toggleSaved(video),
+    onToggleSaved:
+      video.liveStatus === "upcoming" ? undefined : () => toggleSaved(video),
   })
 
   return (
@@ -222,7 +254,7 @@ export function CategoryFeed({
                 "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
                 hideWatched
                   ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/25"
-                  : "border-dashed text-muted-foreground hover:border-foreground/50 hover:text-foreground"
+                  : "border-dashed text-muted-foreground hover:border-foreground/50 hover:text-foreground",
               )}
             >
               {hideWatched ? (
@@ -260,7 +292,9 @@ export function CategoryFeed({
               ) : (
                 <>
                   <p>No videos from the selected channels.</p>
-                  <p className="text-sm mt-1">Choose another channel or click again to include more.</p>
+                  <p className="text-sm mt-1">
+                    Choose another channel or click again to include more.
+                  </p>
                 </>
               )}
             </div>

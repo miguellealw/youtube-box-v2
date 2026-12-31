@@ -9,9 +9,16 @@ export default async function SubscriptionsPage() {
   const userId = session!.user!.id!
 
   const [userCategories, assignments] = await Promise.all([
-    db.select().from(categories).where(eq(categories.userId, userId)).orderBy(categories.name),
     db
-      .select({ channelId: categoryChannels.channelId, categoryId: categoryChannels.categoryId })
+      .select()
+      .from(categories)
+      .where(eq(categories.userId, userId))
+      .orderBy(categories.name),
+    db
+      .select({
+        channelId: categoryChannels.channelId,
+        categoryId: categoryChannels.categoryId,
+      })
       .from(categoryChannels)
       .where(eq(categoryChannels.userId, userId)),
   ])

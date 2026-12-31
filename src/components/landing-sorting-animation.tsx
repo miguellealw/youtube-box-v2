@@ -109,10 +109,7 @@ export function LandingSortingAnimation({ className }: { className?: string }) {
 
   useEffect(() => {
     if (reducedMotion) return
-    const timer = setInterval(
-      () => setTick((current) => current + 1),
-      STEP_MS,
-    )
+    const timer = setInterval(() => setTick((current) => current + 1), STEP_MS)
     return () => clearInterval(timer)
   }, [reducedMotion])
 

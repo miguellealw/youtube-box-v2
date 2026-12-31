@@ -49,8 +49,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         .where(
           and(
             eq(accounts.provider, account.provider),
-            eq(accounts.providerAccountId, account.providerAccountId)
-          )
+            eq(accounts.providerAccountId, account.providerAccountId),
+          ),
         )
     },
   },

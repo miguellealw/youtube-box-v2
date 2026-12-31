@@ -20,8 +20,14 @@ import type { Video } from "@/lib/youtube"
 export type SavedTab = "saved" | "archived" | "watched"
 
 const EMPTY: Record<SavedTab, [string, string]> = {
-  saved: ["Nothing saved.", "Use the bookmark on a video, or paste a link above."],
-  archived: ["Nothing archived.", "Saved videos you don’t get to in time end up here."],
+  saved: [
+    "Nothing saved.",
+    "Use the bookmark on a video, or paste a link above.",
+  ],
+  archived: [
+    "Nothing archived.",
+    "Saved videos you don’t get to in time end up here.",
+  ],
   watched: ["Nothing watched yet.", "Videos you mark as watched show up here."],
 }
 
@@ -32,10 +38,15 @@ export type SavedItem = {
   categories: { id: string; name: string; emoji: string | null }[]
 }
 
-export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] }) {
-  const { watchedSet, setWatchedSet, pendingIds, toggleWatched, markWatched } = useWatched(
-    tab === "watched" ? items.map((i) => i.video.videoId) : []
-  )
+export function SavedList({
+  tab,
+  items,
+}: {
+  tab: SavedTab
+  items: SavedItem[]
+}) {
+  const { watchedSet, setWatchedSet, pendingIds, toggleWatched, markWatched } =
+    useWatched(tab === "watched" ? items.map((i) => i.video.videoId) : [])
   const [removed, setRemoved] = useState<Set<string>>(new Set())
   const [playing, setPlaying] = useState<Video | null>(null)
   const [previousItems, setPreviousItems] = useState(items)
@@ -44,9 +55,13 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
   if (items !== previousItems) {
     setPreviousItems(items)
     const known = new Set(previousItems.map((i) => i.video.videoId))
-    const added = items.map((i) => i.video.videoId).filter((id) => !known.has(id))
+    const added = items
+      .map((i) => i.video.videoId)
+      .filter((id) => !known.has(id))
     if (added.length) {
-      setRemoved((prev) => new Set([...prev].filter((id) => !added.includes(id))))
+      setRemoved(
+        (prev) => new Set([...prev].filter((id) => !added.includes(id))),
+      )
       setWatchedSet((prev) => {
         const next = new Set(prev)
         for (const id of added) {
@@ -58,7 +73,11 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
     }
   }
 
-  function hide(videoId: string, action: () => Promise<void>, errorMessage: string) {
+  function hide(
+    videoId: string,
+    action: () => Promise<void>,
+    errorMessage: string,
+  ) {
     setRemoved((prev) => new Set(prev).add(videoId))
     startTransition(async () => {
       try {
@@ -90,16 +109,17 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
             await undoUnsaveVideo(row)
             unhide(videoId)
           },
-          "Could not restore the video"
+          "Could not restore the video",
         )
       },
-      "Could not remove the video"
+      "Could not remove the video",
     )
   }
 
   // A video removed or watched on this page can come back by pasting its link.
   function show(videoId: string) {
-    const without = (prev: Set<string>) => new Set([...prev].filter((id) => id !== videoId))
+    const without = (prev: Set<string>) =>
+      new Set([...prev].filter((id) => id !== videoId))
     setRemoved(without)
     setWatchedSet(without)
   }
@@ -111,11 +131,12 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
   const hiddenSet = useDeferredValue(removed)
   const listedWatchedSet = useDeferredValue(watchedSet)
   // The server sends saved videos expiring soonest first, which is also oldest save first.
-  const sorted = tab === "saved" && listedSort === "recent" ? items.toReversed() : items
+  const sorted =
+    tab === "saved" && listedSort === "recent" ? items.toReversed() : items
   const visible = sorted.filter(
     ({ video }) =>
       !hiddenSet.has(video.videoId) &&
-      listedWatchedSet.has(video.videoId) === (tab === "watched")
+      listedWatchedSet.has(video.videoId) === (tab === "watched"),
   )
 
   return (
@@ -131,75 +152,102 @@ export function SavedList({ tab, items }: { tab: SavedTab; items: SavedItem[] })
         </AnimatedItem>
       )}
       {/* Stays mounted so the last row can animate out. */}
-      <ul className={cn("-mx-2 divide-y divide-border/50", visible.length === 0 && "hidden")}>
-          {visible.map(({ video, daysLeft, channelThumbnail, categories }) => {
-            const isWatched = watchedSet.has(video.videoId)
-            return (
-              <AnimatedItem key={video.videoId}>
-                <VideoRow
-                  video={video}
-                  channelThumbnail={channelThumbnail}
-                  onPlay={() => setPlaying(video)}
-                  actions={
-                    <>
+      <ul
+        className={cn(
+          "-mx-2 divide-y divide-border/50",
+          visible.length === 0 && "hidden",
+        )}
+      >
+        {visible.map(({ video, daysLeft, channelThumbnail, categories }) => {
+          const isWatched = watchedSet.has(video.videoId)
+          return (
+            <AnimatedItem key={video.videoId}>
+              <VideoRow
+                video={video}
+                channelThumbnail={channelThumbnail}
+                onPlay={() => setPlaying(video)}
+                actions={
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={
+                        isWatched ? "Mark as unwatched" : "Mark as watched"
+                      }
+                      title={
+                        isWatched ? "Mark as unwatched" : "Mark as watched"
+                      }
+                      aria-disabled={pendingIds.has(video.videoId)}
+                      onClick={() => toggleWatched(video.videoId)}
+                    >
+                      {isWatched ? (
+                        <CheckCircle2 className="text-primary" />
+                      ) : (
+                        <Circle />
+                      )}
+                    </Button>
+                    {tab === "archived" && (
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={isWatched ? "Mark as unwatched" : "Mark as watched"}
-                        title={isWatched ? "Mark as unwatched" : "Mark as watched"}
-                        aria-disabled={pendingIds.has(video.videoId)}
-                        onClick={() => toggleWatched(video.videoId)}
+                        aria-label="Save again"
+                        title="Save again"
+                        onClick={() =>
+                          hide(
+                            video.videoId,
+                            () => restoreVideo(video.videoId),
+                            "Could not restore the video",
+                          )
+                        }
                       >
-                        {isWatched ? <CheckCircle2 className="text-primary" /> : <Circle />}
+                        <RotateCcw />
                       </Button>
-                      {tab === "archived" && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Save again"
-                          title="Save again"
-                          onClick={() =>
-                            hide(video.videoId, () => restoreVideo(video.videoId), "Could not restore the video")
-                          }
-                        >
-                          <RotateCcw />
-                        </Button>
-                      )}
-                      {tab !== "watched" && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Remove from saved"
-                          title="Remove from saved"
-                          onClick={() => remove(video.videoId)}
-                        >
-                          <Bookmark className="fill-current" />
-                        </Button>
-                      )}
-                    </>
-                  }
-                >
-                  {daysLeft !== undefined && (
-                    <Badge variant={daysLeft <= 3 ? "destructive" : "outline"}>
-                      {daysLeft === 1 ? "1 day left" : `${daysLeft} days left`}
-                    </Badge>
-                  )}
-                  {categories.map((c) => (
-                    <Badge key={c.id} variant="secondary" render={<Link href={`/categories/${c.id}`} />}>
-                      {c.emoji ?? "📁"} {c.name}
-                    </Badge>
-                  ))}
-                  {categories.length === 0 && <Badge variant="outline">No category</Badge>}
-                </VideoRow>
-              </AnimatedItem>
-            )
-          })}
+                    )}
+                    {tab !== "watched" && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Remove from saved"
+                        title="Remove from saved"
+                        onClick={() => remove(video.videoId)}
+                      >
+                        <Bookmark className="fill-current" />
+                      </Button>
+                    )}
+                  </>
+                }
+              >
+                {daysLeft !== undefined && (
+                  <Badge variant={daysLeft <= 3 ? "destructive" : "outline"}>
+                    {daysLeft === 1 ? "1 day left" : `${daysLeft} days left`}
+                  </Badge>
+                )}
+                {categories.map((c) => (
+                  <Badge
+                    key={c.id}
+                    variant="secondary"
+                    render={<Link href={`/categories/${c.id}`} />}
+                  >
+                    {c.emoji ?? "📁"} {c.name}
+                  </Badge>
+                ))}
+                {categories.length === 0 && (
+                  <Badge variant="outline">No category</Badge>
+                )}
+              </VideoRow>
+            </AnimatedItem>
+          )
+        })}
       </ul>
 
-      <VideoPlayerDialog video={playing} onClose={() => setPlaying(null)} onWatched={markWatched} />
+      <VideoPlayerDialog
+        video={playing}
+        onClose={() => setPlaying(null)}
+        onWatched={markWatched}
+      />
     </>
   )
 }

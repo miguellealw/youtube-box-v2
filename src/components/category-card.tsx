@@ -15,14 +15,29 @@ export function CategoryCard({
   const preview = channels.slice(0, 4)
 
   return (
-    <Link href={`/categories/${category.id}`} title={category.description ?? undefined}>
+    <Link
+      href={`/categories/${category.id}`}
+      title={category.description ?? undefined}
+    >
       <Card className="h-full cursor-pointer gap-2 px-3 py-3 transition-all hover:shadow-md hover:ring-primary/20">
         <div className="flex items-center gap-2 pr-6">
-          <ViewTransition name={`category-emoji-${category.id}`} share="morph" default="none">
-            <span className="text-base leading-none shrink-0">{category.emoji ?? "📁"}</span>
+          <ViewTransition
+            name={`category-emoji-${category.id}`}
+            share="morph"
+            default="none"
+          >
+            <span className="text-base leading-none shrink-0">
+              {category.emoji ?? "📁"}
+            </span>
           </ViewTransition>
-          <ViewTransition name={`category-name-${category.id}`} share="morph" default="none">
-            <span className="truncate text-sm font-medium">{category.name}</span>
+          <ViewTransition
+            name={`category-name-${category.id}`}
+            share="morph"
+            default="none"
+          >
+            <span className="truncate text-sm font-medium">
+              {category.name}
+            </span>
           </ViewTransition>
         </div>
         <div className="flex h-6 items-center justify-between gap-2">
@@ -41,8 +56,11 @@ export function CategoryCard({
                   className="size-6 rounded-full ring-2 ring-card"
                 />
               ) : (
-                <div key={ch.channelId} className="size-6 rounded-full bg-muted ring-2 ring-card" />
-              )
+                <div
+                  key={ch.channelId}
+                  className="size-6 rounded-full bg-muted ring-2 ring-card"
+                />
+              ),
             )}
           </div>
         </div>
@@ -60,10 +78,20 @@ export function CategoryCardSkeleton({
   return (
     <Card className="h-full gap-2 px-3 py-3">
       <div className="flex items-center gap-2 pr-6">
-        <ViewTransition name={`category-emoji-${category.id}`} share="morph" default="none">
-          <span className="text-base leading-none shrink-0">{category.emoji ?? "📁"}</span>
+        <ViewTransition
+          name={`category-emoji-${category.id}`}
+          share="morph"
+          default="none"
+        >
+          <span className="text-base leading-none shrink-0">
+            {category.emoji ?? "📁"}
+          </span>
         </ViewTransition>
-        <ViewTransition name={`category-name-${category.id}`} share="morph" default="none">
+        <ViewTransition
+          name={`category-name-${category.id}`}
+          share="morph"
+          default="none"
+        >
           <span className="truncate text-sm font-medium">{category.name}</span>
         </ViewTransition>
       </div>

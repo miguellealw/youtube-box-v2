@@ -66,10 +66,15 @@ export function ConfirmDialog({
           <DialogPresence />
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription className="wrap-anywhere">{description}</DialogDescription>
+            <DialogDescription className="wrap-anywhere">
+              {description}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <AlertDialog.Close disabled={pending} render={<Button variant="outline" />}>
+            <AlertDialog.Close
+              disabled={pending}
+              render={<Button variant="outline" />}
+            >
               Cancel
             </AlertDialog.Close>
             {/* focusableWhenDisabled keeps focus in the dialog while pending */}

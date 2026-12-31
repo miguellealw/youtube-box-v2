@@ -22,10 +22,15 @@ export function CategoryPageFeed({
   channels: CategoryChannel[]
 }) {
   const [refreshKey, setRefreshKey] = useState(0)
-  const [activeChannelIds, setActiveChannelIds] = useState<string[] | null>(null)
-  const [localChannels, setLocalChannels] = useState<CategoryChannel[]>(initialChannels)
+  const [activeChannelIds, setActiveChannelIds] = useState<string[] | null>(
+    null,
+  )
+  const [localChannels, setLocalChannels] =
+    useState<CategoryChannel[]>(initialChannels)
   const [isEditMode, setIsEditMode] = useState(false)
-  const [removingChannelId, setRemovingChannelId] = useState<string | null>(null)
+  const [removingChannelId, setRemovingChannelId] = useState<string | null>(
+    null,
+  )
 
   useEffect(() => {
     setActiveChannelIds(null)
@@ -52,7 +57,9 @@ export function CategoryPageFeed({
     try {
       const result = await removeChannel(ch.channelId, categoryId)
       if (result.success) {
-        setLocalChannels((prev) => prev.filter((c) => c.channelId !== ch.channelId))
+        setLocalChannels((prev) =>
+          prev.filter((c) => c.channelId !== ch.channelId),
+        )
         setActiveChannelIds((prev) => {
           if (prev === null) return null
           const next = prev.filter((id) => id !== ch.channelId)
@@ -60,7 +67,9 @@ export function CategoryPageFeed({
         })
         const { removed } = result
         if (removed) {
-          const index = localChannels.findIndex((c) => c.channelId === ch.channelId)
+          const index = localChannels.findIndex(
+            (c) => c.channelId === ch.channelId,
+          )
           undoToast(
             `Removed ${ch.channelName}`,
             async () => {
@@ -68,11 +77,11 @@ export function CategoryPageFeed({
               setLocalChannels((prev) =>
                 prev.some((c) => c.channelId === removed.channelId)
                   ? prev
-                  : prev.toSpliced(index, 0, removed)
+                  : prev.toSpliced(index, 0, removed),
               )
               setRefreshKey((k) => k + 1)
             },
-            `Could not restore ${ch.channelName}`
+            `Could not restore ${ch.channelName}`,
           )
         }
         setRefreshKey((k) => k + 1)
@@ -92,7 +101,7 @@ export function CategoryPageFeed({
   const rowCount = Math.min(3, Math.ceil(listedChannels.length / 3))
   const rowSize = Math.ceil(listedChannels.length / rowCount)
   const channelRows = Array.from({ length: rowCount }, (_, i) =>
-    listedChannels.slice(i * rowSize, (i + 1) * rowSize)
+    listedChannels.slice(i * rowSize, (i + 1) * rowSize),
   )
 
   return (
@@ -104,19 +113,76 @@ export function CategoryPageFeed({
             "contents",
             !isEditMode &&
               localChannels.length > 0 &&
-              "max-md:flex max-md:flex-col max-md:min-w-0 max-md:grow max-md:basis-full max-md:gap-2 max-md:overflow-x-auto max-md:-mx-4 max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none]"
+              "max-md:flex max-md:flex-col max-md:min-w-0 max-md:grow max-md:basis-full max-md:gap-2 max-md:overflow-x-auto max-md:-mx-4 max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none]",
           )}
         >
           {channelRows.map((row, rowIndex) => (
-            <div key={rowIndex} className="contents max-md:flex max-md:w-max max-md:gap-2">
-            {row.map((ch) => {
-              const isRemoving = removingChannelId === ch.channelId
+            <div
+              key={rowIndex}
+              className="contents max-md:flex max-md:w-max max-md:gap-2"
+            >
+              {row.map((ch) => {
+                const isRemoving = removingChannelId === ch.channelId
 
-              if (isEditMode) {
+                if (isEditMode) {
+                  return (
+                    <AnimatedItem
+                      key={ch.channelId}
+                      name={`pill-${ch.channelId}`}
+                    >
+                      <span className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs">
+                        {ch.channelThumbnail && (
+                          <Image
+                            src={ch.channelThumbnail}
+                            alt=""
+                            width={16}
+                            height={16}
+                            className="rounded-full"
+                          />
+                        )}
+                        {ch.channelName}
+                        <button
+                          type="button"
+                          aria-label={`Remove ${ch.channelName}`}
+                          disabled={!!removingChannelId}
+                          onClick={() => handleRemove(ch)}
+                          className={cn(
+                            "ml-0.5 rounded-full p-0.5 transition-colors",
+                            "hover:bg-destructive/15 hover:text-destructive",
+                            "disabled:opacity-50 disabled:pointer-events-none",
+                          )}
+                        >
+                          {isRemoving ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <X className="h-3 w-3" />
+                          )}
+                        </button>
+                      </span>
+                    </AnimatedItem>
+                  )
+                }
+
+                const isFiltering = activeChannelIds !== null
+                const isSelected =
+                  !isFiltering ||
+                  (activeChannelIds?.includes(ch.channelId) ?? false)
                 return (
-                  <AnimatedItem key={ch.channelId} name={`pill-${ch.channelId}`}>
-                    <span
-                      className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                  <AnimatedItem
+                    key={ch.channelId}
+                    name={`pill-${ch.channelId}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleChannelFilter(ch.channelId)}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-colors",
+                        isFiltering && !isSelected && "opacity-45",
+                        isFiltering &&
+                          isSelected &&
+                          "border-primary bg-primary/10 ring-1 ring-primary/25",
+                      )}
                     >
                       {ch.channelThumbnail && (
                         <Image
@@ -128,59 +194,10 @@ export function CategoryPageFeed({
                         />
                       )}
                       {ch.channelName}
-                      <button
-                        type="button"
-                        aria-label={`Remove ${ch.channelName}`}
-                        disabled={!!removingChannelId}
-                        onClick={() => handleRemove(ch)}
-                        className={cn(
-                          "ml-0.5 rounded-full p-0.5 transition-colors",
-                          "hover:bg-destructive/15 hover:text-destructive",
-                          "disabled:opacity-50 disabled:pointer-events-none"
-                        )}
-                      >
-                        {isRemoving ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <X className="h-3 w-3" />
-                        )}
-                      </button>
-                    </span>
-                    </AnimatedItem>
-                  )
-                }
-
-                const isFiltering = activeChannelIds !== null
-                const isSelected =
-                  !isFiltering || (activeChannelIds?.includes(ch.channelId) ?? false)
-                return (
-                  <AnimatedItem key={ch.channelId} name={`pill-${ch.channelId}`}>
-                  <button
-                    type="button"
-                    onClick={() => toggleChannelFilter(ch.channelId)}
-                    aria-pressed={isSelected}
-                    className={cn(
-                      "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-colors",
-                      isFiltering && !isSelected && "opacity-45",
-                      isFiltering &&
-                        isSelected &&
-                        "border-primary bg-primary/10 ring-1 ring-primary/25"
-                    )}
-                  >
-                    {ch.channelThumbnail && (
-                      <Image
-                        src={ch.channelThumbnail}
-                        alt=""
-                        width={16}
-                        height={16}
-                        className="rounded-full"
-                      />
-                    )}
-                    {ch.channelName}
-                  </button>
-                </AnimatedItem>
-              )
-            })}
+                    </button>
+                  </AnimatedItem>
+                )
+              })}
             </div>
           ))}
         </div>
@@ -198,7 +215,7 @@ export function CategoryPageFeed({
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
               isEditMode
                 ? "border-primary bg-primary/10 text-primary ring-1 ring-primary/25"
-                : "border-dashed text-muted-foreground hover:border-foreground/50 hover:text-foreground"
+                : "border-dashed text-muted-foreground hover:border-foreground/50 hover:text-foreground",
             )}
           >
             {isEditMode ? (
@@ -228,7 +245,9 @@ export function CategoryPageFeed({
         refreshKey={refreshKey}
         activeChannelIds={activeChannelIds}
         channelThumbnails={
-          new Map(localChannels.map((ch) => [ch.channelId, ch.channelThumbnail]))
+          new Map(
+            localChannels.map((ch) => [ch.channelId, ch.channelThumbnail]),
+          )
         }
       />
     </>

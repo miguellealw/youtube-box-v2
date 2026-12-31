@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { parseVideoId } from "@/lib/saved"
 
-export function SaveLinkForm({ onSaved }: { onSaved: (videoId: string) => void }) {
+export function SaveLinkForm({
+  onSaved,
+}: {
+  onSaved: (videoId: string) => void
+}) {
   const [url, setUrl] = useState("")
   const [pending, startTransition] = useTransition()
   // Held back until a paste, blur or submit, so typing a link doesn't flash an error.
@@ -28,10 +32,13 @@ export function SaveLinkForm({ onSaved }: { onSaved: (videoId: string) => void }
         onSaved(result.videoId)
         setUrl("")
         setCheck(false)
-        if (result.alreadySaved) toast.info(`“${result.title}” is already saved.`)
+        if (result.alreadySaved)
+          toast.info(`“${result.title}” is already saved.`)
         else {
           toast.success(`Saved “${result.title}”`, {
-            description: result.wasWatched ? "It’s no longer marked as watched." : undefined,
+            description: result.wasWatched
+              ? "It’s no longer marked as watched."
+              : undefined,
           })
         }
       } catch {
@@ -63,7 +70,11 @@ export function SaveLinkForm({ onSaved }: { onSaved: (videoId: string) => void }
         </Button>
       </div>
       {invalid && (
-        <p id="save-link-error" role="alert" className="text-xs text-destructive">
+        <p
+          id="save-link-error"
+          role="alert"
+          className="text-xs text-destructive"
+        >
           That doesn’t look like a YouTube video link.
         </p>
       )}

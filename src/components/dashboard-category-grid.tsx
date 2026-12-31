@@ -17,30 +17,43 @@ type Item = {
   sectionId: string | null
 }
 
-export const GRID = "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3"
-export const HEADING = "text-xs font-medium text-muted-foreground uppercase tracking-wide"
+export const GRID =
+  "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3"
+export const HEADING =
+  "text-xs font-medium text-muted-foreground uppercase tracking-wide"
 
 /** Splits categories into the dashboard's blocks: pinned, then each section, then the rest. */
 export function groupCategories<T extends { sectionId: string | null }>(
   items: T[],
   sections: { id: string; name: string }[],
-  categoryOf: (item: T) => { name: string; pinnedPosition: number | null }
+  categoryOf: (item: T) => { name: string; pinnedPosition: number | null },
 ) {
   const pinned = items
     .filter((item) => categoryOf(item).pinnedPosition !== null)
-    .sort((a, b) => categoryOf(a).pinnedPosition! - categoryOf(b).pinnedPosition!)
+    .sort(
+      (a, b) => categoryOf(a).pinnedPosition! - categoryOf(b).pinnedPosition!,
+    )
   const others = items
     .filter((item) => categoryOf(item).pinnedPosition === null)
     .sort((a, b) => categoryOf(a).name.localeCompare(categoryOf(b).name))
   const sectioned = sections
-    .map(({ id, name }) => ({ id, name, items: others.filter((item) => item.sectionId === id) }))
+    .map(({ id, name }) => ({
+      id,
+      name,
+      items: others.filter((item) => item.sectionId === id),
+    }))
     .filter((group) => group.items.length > 0)
   const unsectioned = others.filter((item) => item.sectionId === null)
   const groups = [
     ...sectioned,
     {
       id: "other",
-      name: sectioned.length > 0 ? "Other" : pinned.length > 0 ? "All categories" : null,
+      name:
+        sectioned.length > 0
+          ? "Other"
+          : pinned.length > 0
+            ? "All categories"
+            : null,
       items: unsectioned,
     },
   ].filter((group) => group.items.length > 0)
@@ -66,18 +79,25 @@ export function DashboardCategoryGrid({
         item.category.id === id
           ? {
               ...item,
-              category: { ...item.category, pinnedPosition: pinned ? Number.MAX_SAFE_INTEGER : null },
+              category: {
+                ...item.category,
+                pinnedPosition: pinned ? Number.MAX_SAFE_INTEGER : null,
+              },
             }
-          : item
-      )
+          : item,
+      ),
   )
 
   // Optimistic updates alone don't animate; the deferred copy does.
   const listedItems = useDeferredValue(optimisticItems)
   const filtered = listedItems.filter((item) =>
-    item.category.name.toLowerCase().includes(search.toLowerCase())
+    item.category.name.toLowerCase().includes(search.toLowerCase()),
   )
-  const { pinned, groups } = groupCategories(filtered, sections, (item) => item.category)
+  const { pinned, groups } = groupCategories(
+    filtered,
+    sections,
+    (item) => item.category,
+  )
   const canReorder = !search && pinned.length > 1
 
   function togglePin(category: Category) {
@@ -87,7 +107,9 @@ export function DashboardCategoryGrid({
       try {
         await setCategoryPinned(category.id, next)
       } catch {
-        toast.error(next ? "Could not pin the category" : "Could not unpin the category")
+        toast.error(
+          next ? "Could not pin the category" : "Could not unpin the category",
+        )
       }
     })
   }
@@ -121,7 +143,9 @@ export function DashboardCategoryGrid({
               >
                 <ChevronLeft />
               </Button>
-              <span className="truncate px-1 text-xs font-medium">{category.name}</span>
+              <span className="truncate px-1 text-xs font-medium">
+                {category.name}
+              </span>
               <Button
                 type="button"
                 variant="secondary"
@@ -145,7 +169,7 @@ export function DashboardCategoryGrid({
                 "absolute right-1.5 top-1.5 rounded-md p-1 text-muted-foreground transition-opacity hover:bg-muted hover:text-foreground",
                 isPinned
                   ? "text-primary"
-                  : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60"
+                  : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60",
               )}
             >
               <Pin className={cn("h-3.5 w-3.5", isPinned && "fill-current")} />
@@ -180,7 +204,12 @@ export function DashboardCategoryGrid({
             <div className="flex h-6 items-center justify-between">
               <h2 className={HEADING}>Pinned</h2>
               {canReorder && (
-                <Button type="button" variant="ghost" size="xs" onClick={() => setReordering((v) => !v)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setReordering((v) => !v)}
+                >
                   {reordering ? "Done" : "Reorder"}
                 </Button>
               )}

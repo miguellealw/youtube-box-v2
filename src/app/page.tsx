@@ -4,13 +4,7 @@ import type { Viewport } from "next"
 import { Button } from "@/components/ui/button"
 import { LandingBackground } from "@/components/landing-background"
 import { LandingSortingAnimation } from "@/components/landing-sorting-animation"
-import {
-  FolderOpen,
-  Play,
-  Eye,
-  ArrowRight,
-  Shield,
-} from "lucide-react"
+import { FolderOpen, Play, Eye, ArrowRight, Shield } from "lucide-react"
 
 // The landing page is always dark, whatever the system theme is.
 export const viewport: Viewport = {
@@ -86,7 +80,8 @@ const steps = [
   {
     number: "1",
     title: "Sign in",
-    description: "Connect your Google account. We only read your subscriptions.",
+    description:
+      "Connect your Google account. We only read your subscriptions.",
   },
   {
     number: "2",
@@ -96,7 +91,8 @@ const steps = [
   {
     number: "3",
     title: "Watch with intention",
-    description: "Open a feed, pick what you came for, and get on with your day.",
+    description:
+      "Open a feed, pick what you came for, and get on with your day.",
   },
 ]
 

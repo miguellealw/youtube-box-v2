@@ -26,7 +26,10 @@ export default async function CategoriesPage() {
   const rows = await db
     .select({ category: categories, sectionId: categorySectionItems.sectionId })
     .from(categories)
-    .leftJoin(categorySectionItems, eq(categorySectionItems.categoryId, categories.id))
+    .leftJoin(
+      categorySectionItems,
+      eq(categorySectionItems.categoryId, categories.id),
+    )
     .where(eq(categories.userId, userId))
     .orderBy(categories.createdAt)
 
@@ -71,7 +74,10 @@ export default async function CategoriesPage() {
       {items.length === 0 ? (
         <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
           <p className="mb-3">No categories yet.</p>
-          <Link href="/categories/new" className={buttonVariants({ variant: "outline" })}>
+          <Link
+            href="/categories/new"
+            className={buttonVariants({ variant: "outline" })}
+          >
             Create your first category
           </Link>
         </div>

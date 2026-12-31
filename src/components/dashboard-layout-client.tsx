@@ -57,18 +57,19 @@ export function DashboardLayoutClient({
   const scrollRef = useScrollRestoration<HTMLDivElement>()
   useHideHeader(scrollRef)
   const [dragging, setDragging] = useState<Subscription | null>(null)
-  const [flashedCategoryId, setFlashedCategoryId] = useState<string | null>(null)
+  const [flashedCategoryId, setFlashedCategoryId] = useState<string | null>(
+    null,
+  )
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
-    })
+    }),
   )
 
   const handleDragStart = useCallback((e: DragStartEvent) => {
     const payload = e.active.data.current as
-      | { type?: string; subscription?: Subscription }
-      | undefined
+      { type?: string; subscription?: Subscription } | undefined
     if (payload?.type === "subscription" && payload.subscription) {
       setDragging(payload.subscription)
     }
@@ -78,16 +79,22 @@ export function DashboardLayoutClient({
     async (e: DragEndEvent) => {
       setDragging(null)
       const activeData = e.active.data.current as
-        | { type?: string; subscription?: Subscription }
-        | undefined
+        { type?: string; subscription?: Subscription } | undefined
       const subscription =
-        activeData?.type === "subscription" ? activeData.subscription : undefined
+        activeData?.type === "subscription"
+          ? activeData.subscription
+          : undefined
 
       const overData = e.over?.data.current as
         | { type?: string; categoryId?: string; categoryName?: string }
         | undefined
 
-      if (!subscription || overData?.type !== "category" || !overData.categoryId) return
+      if (
+        !subscription ||
+        overData?.type !== "category" ||
+        !overData.categoryId
+      )
+        return
 
       const meta = {
         channelId: subscription.channelId,
@@ -103,7 +110,7 @@ export function DashboardLayoutClient({
           toast.success(
             overData.categoryName
               ? `${subscription.channelName} → ${overData.categoryName}`
-              : "Added to category"
+              : "Added to category",
           )
           router.refresh()
         }
@@ -111,7 +118,7 @@ export function DashboardLayoutClient({
         toast.error("Could not add channel to category")
       }
     },
-    [router]
+    [router],
   )
 
   const handleDragCancel = useCallback(() => {
@@ -128,7 +135,10 @@ export function DashboardLayoutClient({
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      <div data-app-shell className="flex h-[100dvh] max-h-[100dvh] min-h-0 w-full shrink-0 overflow-hidden">
+      <div
+        data-app-shell
+        className="flex h-[100dvh] max-h-[100dvh] min-h-0 w-full shrink-0 overflow-hidden"
+      >
         <Sidebar
           categories={categories}
           sections={sections}
@@ -136,14 +146,20 @@ export function DashboardLayoutClient({
           flashedCategoryId={flashedCategoryId}
           onFlashEnd={() => setFlashedCategoryId(null)}
         />
-        <div ref={scrollRef} className="group/scroll flex min-h-0 flex-1 min-w-0 flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-muted/25">
+        <div
+          ref={scrollRef}
+          className="group/scroll flex min-h-0 flex-1 min-w-0 flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-muted/25"
+        >
           {header}
           <main className="relative px-4 pt-4 pb-7 md:px-7 md:pt-7">
             <ShellDataProvider value={{ categories, sections, hasProgress }}>
               {children}
             </ShellDataProvider>
           </main>
-          <div className="h-[calc(5rem+env(safe-area-inset-bottom,0px))] shrink-0 md:hidden" aria-hidden="true" />
+          <div
+            className="h-[calc(5rem+env(safe-area-inset-bottom,0px))] shrink-0 md:hidden"
+            aria-hidden="true"
+          />
         </div>
       </div>
       <MobileNav />
@@ -160,7 +176,9 @@ export function DashboardLayoutClient({
             ) : (
               <div className="h-10 w-10 rounded-full bg-muted shrink-0" />
             )}
-            <p className="text-sm font-medium truncate">{dragging.channelName}</p>
+            <p className="text-sm font-medium truncate">
+              {dragging.channelName}
+            </p>
           </div>
         ) : null}
       </DragOverlay>
