@@ -1,9 +1,16 @@
 import { auth, signIn } from "@/auth"
 import { redirect } from "next/navigation"
 import type { Viewport } from "next"
+import { Instrument_Serif } from "next/font/google"
 import { Button } from "@/components/ui/button"
 import { LandingBackground } from "@/components/landing-background"
 import { FolderOpen, Play, Eye, ArrowRight, Shield } from "lucide-react"
+
+const headlineFont = Instrument_Serif({
+  weight: "400",
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+})
 
 // The landing page is always dark, whatever the system theme is.
 export const viewport: Viewport = {
@@ -101,18 +108,20 @@ export default async function LandingPage() {
 
   return (
     <main className="landing dark relative flex flex-col min-h-screen overflow-hidden bg-background text-foreground">
-      {/* Hero: a glass side panel over the full-screen gradient */}
+      {/* Hero: the intro text over the full-screen gradient */}
       <section className="relative flex min-h-svh p-2 lg:min-h-[max(100svh,640px)]">
         <LandingBackground />
-        <div className="animate-in fade-in fill-mode-both delay-[1800ms] duration-[1200ms] ease-out relative flex w-full flex-col justify-end rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-10 shadow-2xl shadow-black/30 backdrop-blur-2xl md:px-8 lg:w-[400px] lg:py-12 xl:w-[440px] xl:px-10">
+        <div className="animate-in fade-in fill-mode-both delay-[1800ms] duration-[1200ms] ease-out relative flex w-full flex-col justify-end px-6 py-10 md:px-8 lg:w-[480px] lg:py-12 xl:w-[520px] xl:px-10">
           <img src="/logo.svg" alt="" className="size-16" />
-          <h1 className="mt-8 text-4xl font-medium tracking-tight text-balance">
-            YouTube Box.{" "}
-            <span className="block text-foreground/60">
-              YouTube, without the algorithm.
-            </span>
+          <p className="mt-8 text-lg font-medium text-foreground/70">
+            YouTube Box
+          </p>
+          <h1
+            className={`${headlineFont.className} mt-2 text-5xl leading-none tracking-tight text-balance sm:text-6xl`}
+          >
+            YouTube, without <em>the algorithm.</em>
           </h1>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-foreground/75">
+          <p className="mt-5 max-w-sm text-base leading-relaxed text-foreground/75">
             Just the channels you chose, in feeds you set up yourself, with no
             recommendations to fall into.
           </p>
