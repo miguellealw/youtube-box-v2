@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import type { Viewport } from "next"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { LandingBackground } from "@/components/landing-background"
+import { LandingSortingAnimation } from "@/components/landing-sorting-animation"
 import {
   FolderOpen,
   Play,
@@ -137,6 +138,9 @@ export default async function LandingPage() {
             <Shield className="size-3.5 shrink-0" />
             Read-only access. We never post or change your account.
           </p>
+        </div>
+        <div className="relative hidden min-w-0 flex-1 items-center justify-center overflow-hidden lg:flex">
+          <LandingSortingAnimation className="scale-[0.85] xl:scale-100" />
         </div>
       </section>
 
