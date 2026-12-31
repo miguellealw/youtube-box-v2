@@ -1,7 +1,7 @@
 import { auth, signIn } from "@/auth"
 import { redirect } from "next/navigation"
 import type { Viewport } from "next"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { LandingBackground } from "@/components/landing-background"
 import { LandingSortingAnimation } from "@/components/landing-sorting-animation"
 import {
@@ -123,16 +123,6 @@ export default async function LandingPage() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-2">
             <SignInForm />
-            <a
-              href="#how-it-works"
-              className={buttonVariants({
-                variant: "secondary",
-                size: "lg",
-                className: "rounded-xl",
-              })}
-            >
-              How it works
-            </a>
           </div>
           <p className="mt-6 flex items-center gap-1.5 text-xs text-foreground/70">
             <Shield className="size-3.5 shrink-0" />
@@ -170,7 +160,7 @@ export default async function LandingPage() {
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="relative z-10 px-6 md:px-10 pb-20 md:pb-28">
+      <section className="relative z-10 px-6 md:px-10 pb-20 md:pb-28">
         <div className="mx-auto max-w-2xl">
           <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-center mb-10">
             Up and running in minutes
