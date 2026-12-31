@@ -287,3 +287,10 @@ body:has([data-slot="dialog-overlay"][data-open])
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The landing page is always dark, so match the area around it in light mode too */
+html:has(.landing),
+html:has(.landing) body {
+  background: oklch(0.14 0.02 264);
+  color-scheme: dark;
+}

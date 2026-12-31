@@ -1,7 +1,16 @@
 import { auth, signIn } from "@/auth"
 import { redirect } from "next/navigation"
+import type { Viewport } from "next"
 import { Button } from "@/components/ui/button"
+import { LandingBackground } from "@/components/landing-background"
+import { LandingSortingAnimation } from "@/components/landing-sorting-animation"
 import { FolderOpen, Play, Eye, ArrowRight, Shield } from "lucide-react"
+
+// The landing page is always dark, whatever the system theme is.
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#060911",
+}
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -92,82 +101,37 @@ export default async function LandingPage() {
   if (session) redirect("/dashboard")
 
   return (
-    <main className="relative flex flex-col min-h-screen overflow-hidden">
-      {/* Background gradient */}
-      <div
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_100%_60%_at_50%_-20%,oklch(0.78_0.12_264/0.15),transparent_60%)] dark:bg-[radial-gradient(ellipse_100%_60%_at_50%_-20%,oklch(0.52_0.14_264/0.22),transparent_60%)]"
-        aria-hidden
-      />
-
-      {/* Nav */}
-      <header className="relative z-10 flex items-center justify-between px-6 py-4 md:px-10 md:py-6">
-        <div className="flex items-center gap-2.5">
-          <img src="/logo.svg" alt="" className="size-6" />
-          <span className="font-semibold tracking-tight">YouTube Box</span>
-        </div>
-        <SignInForm size="default" />
-      </header>
-
-      {/* Hero */}
-      <section className="relative z-10 flex flex-col items-center text-center px-6 pt-16 pb-20 md:pt-24 md:pb-28">
-        <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-balance max-w-2xl">
-          YouTube, <span className="text-primary">without the algorithm</span>
-        </h1>
-        <p className="mt-5 text-muted-foreground text-lg md:text-xl leading-relaxed max-w-xl text-pretty">
-          A cleaner, more intentional way to watch. Just the channels you chose,
-          in feeds you set up yourself, with no recommendations to fall into.
-        </p>
-        <div className="mt-8 flex flex-col items-center gap-3">
-          <SignInForm />
-          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <Shield className="size-3.5" />
+    <main className="landing dark relative flex flex-col min-h-screen overflow-hidden bg-background text-foreground">
+      {/* Hero: a glass side panel over the full-screen gradient */}
+      <section className="relative flex min-h-svh p-2 lg:min-h-[max(100svh,640px)]">
+        <LandingBackground />
+        <div className="relative flex w-full flex-col justify-end rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-10 shadow-2xl shadow-black/30 backdrop-blur-2xl md:px-8 lg:w-[400px] lg:py-12 xl:w-[440px] xl:px-10">
+          <img src="/logo.svg" alt="" className="size-16" />
+          <h1 className="mt-8 text-4xl font-medium tracking-tight text-balance">
+            YouTube Box.{" "}
+            <span className="block text-foreground/60">
+              YouTube, without the algorithm.
+            </span>
+          </h1>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-foreground/75">
+            Just the channels you chose, in feeds you set up yourself, with no
+            recommendations to fall into.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-2">
+            <SignInForm />
+          </div>
+          <p className="mt-6 flex items-center gap-1.5 text-xs text-foreground/70">
+            <Shield className="size-3.5 shrink-0" />
             Read-only access. We never post or change your account.
           </p>
         </div>
-      </section>
-
-      {/* Preview mockup */}
-      <section className="relative z-10 px-6 md:px-10 pb-20 md:pb-28">
-        <div className="mx-auto max-w-4xl rounded-2xl border border-border/80 bg-card/80 p-4 shadow-xl shadow-black/5 backdrop-blur-sm dark:bg-card/60 dark:shadow-black/30 md:p-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-            {[
-              { emoji: "💻", name: "Tech", count: 12 },
-              { emoji: "🎮", name: "Gaming", count: 8 },
-              { emoji: "🍳", name: "Cooking", count: 5 },
-              { emoji: "🎵", name: "Music", count: 15 },
-            ].map((cat) => (
-              <div
-                key={cat.name}
-                className="rounded-xl border border-border/60 bg-background/80 p-3 md:p-4 space-y-2"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">{cat.emoji}</span>
-                  <span className="font-medium text-sm">{cat.name}</span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {cat.count} channels
-                </p>
-                <div className="flex -space-x-1.5">
-                  {Array.from({ length: Math.min(cat.count, 4) }).map(
-                    (_, i) => (
-                      <div
-                        key={i}
-                        className="size-5 rounded-full bg-muted ring-2 ring-background"
-                      />
-                    ),
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="relative hidden min-w-0 flex-1 items-center justify-center overflow-hidden lg:flex">
+          <LandingSortingAnimation className="scale-[0.85] xl:scale-100" />
         </div>
-        <p className="text-center text-xs text-muted-foreground mt-4">
-          Your dashboard — categories at a glance
-        </p>
       </section>
 
       {/* Features */}
-      <section className="relative z-10 px-6 md:px-10 pb-20 md:pb-28">
+      <section className="relative z-10 px-6 md:px-10 pt-16 md:pt-24 pb-20 md:pb-28">
         <div className="mx-auto max-w-4xl">
           <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-center mb-10">
             A calmer way to watch
