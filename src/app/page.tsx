@@ -104,7 +104,7 @@ export default async function LandingPage() {
       {/* Hero: a glass side panel over the full-screen gradient */}
       <section className="relative flex min-h-svh p-2 lg:min-h-[max(100svh,640px)]">
         <LandingBackground />
-        <div className="relative flex w-full flex-col justify-end rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-10 shadow-2xl shadow-black/30 backdrop-blur-2xl md:px-8 lg:w-[400px] lg:py-12 xl:w-[440px] xl:px-10">
+        <div className="animate-in fade-in fill-mode-both delay-[1800ms] duration-[1200ms] ease-out relative flex w-full flex-col justify-end rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-10 shadow-2xl shadow-black/30 backdrop-blur-2xl md:px-8 lg:w-[400px] lg:py-12 xl:w-[440px] xl:px-10">
           <img src="/logo.svg" alt="" className="size-16" />
           <h1 className="mt-8 text-4xl font-medium tracking-tight text-balance">
             YouTube Box.{" "}

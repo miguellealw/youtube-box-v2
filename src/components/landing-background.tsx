@@ -22,7 +22,7 @@ export function LandingBackground() {
     // Fills its parent and fades into the page color at the bottom. The CSS
     // gradient shows before the shader loads, and if WebGL is unavailable.
     <div
-      className="pointer-events-none absolute inset-0 mask-b-from-65% bg-[radial-gradient(ellipse_at_top_left,#4a0000,#000_70%)]"
+      className="animate-in fade-in duration-[2500ms] ease-in-out pointer-events-none absolute inset-0 mask-b-from-65% bg-[radial-gradient(ellipse_at_top_left,#4a0000,#000_70%)]"
       aria-hidden
     >
       <MeshGradient
