@@ -1,4 +1,4 @@
-import { ChannelSkeletonStacked } from "@/components/subscription-list"
+import { ChannelSkeletonStacked } from "@/components/subscription-skeletons"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function Loading() {

@@ -1,24 +1,17 @@
 "use client"
 
-import {
-  startTransition,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useState,
-  ViewTransition,
-} from "react"
+import { useDeferredValue, useMemo, useState, ViewTransition } from "react"
 import { EyeOff, Eye } from "lucide-react"
 import { AnimatedItem } from "@/components/animated-item"
-import { VideoCard, ShortCard } from "@/components/video-card"
+import { FeedSections } from "@/components/feed-sections"
+import { ReauthNotice } from "@/components/reauth-notice"
 import { VideoPlayerDialog } from "@/components/video-player-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import { signOutAction } from "@/actions/auth"
-import { saveVideo, unsaveVideo } from "@/actions/saved"
+import { useCategoryFeed } from "@/hooks/use-category-feed"
 import { useHideWatched } from "@/hooks/use-hide-watched"
+import { useSaved } from "@/hooks/use-saved"
 import { useWatched } from "@/hooks/use-watched"
-import { toast } from "sonner"
 import type { Video } from "@/lib/youtube"
 
 export function VideoSkeleton() {
@@ -46,59 +39,17 @@ export function CategoryFeed({
   /** Channel avatar URLs keyed by channel ID */
   channelThumbnails?: Map<string, string | null>
 }) {
-  const [videos, setVideos] = useState<Video[]>([])
-  const [popular, setPopular] = useState<Video[]>([])
   const { watchedSet, setWatchedSet, pendingIds, toggleWatched, markWatched } =
     useWatched()
-  const [savedSet, setSavedSet] = useState<Set<string>>(new Set())
+  const { savedSet, setSavedSet, toggleSaved } = useSaved()
   const [hideWatched, setHideWatched] = useHideWatched()
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [playing, setPlaying] = useState<Video | null>(null)
-
-  useEffect(() => {
-    // Only the latest request counts: an undo can follow a removal before its reload ends.
-    let stale = false
-    setLoading(true)
-    setError(null)
-    fetch(`/api/youtube/feed?categoryId=${categoryId}`)
-      .then(async (r) => {
-        if (!r.ok) {
-          const body = await r.json().catch(() => null)
-          if (r.status === 401 && body?.error === "reauth_required") {
-            throw new Error("reauth_required")
-          }
-          throw new Error("Failed to load")
-        }
-        return r.json() as Promise<{
-          videos: Video[]
-          popular: Video[]
-          watchedVideoIds: string[]
-          savedVideoIds: string[]
-        }>
-      })
-      .then(({ videos, popular, watchedVideoIds, savedVideoIds }) => {
-        if (stale) return
-        setVideos(videos)
-        setPopular(popular)
-        setWatchedSet(new Set(watchedVideoIds))
-        setSavedSet(new Set(savedVideoIds))
-      })
-      .catch((err) => {
-        if (stale) return
-        if (err instanceof Error && err.message === "reauth_required") {
-          setError("reauth_required")
-        } else {
-          setError("Could not load videos. Please try again.")
-        }
-      })
-      .finally(() => {
-        if (!stale) setLoading(false)
-      })
-    return () => {
-      stale = true
-    }
-  }, [categoryId, refreshKey, setWatchedSet])
+  const { videos, popular, loading, error } = useCategoryFeed(
+    categoryId,
+    refreshKey,
+    setWatchedSet,
+    setSavedSet,
+  )
 
   // Everything that decides which cards are listed is deferred together, so that
   // filtering animates and a freshly loaded feed never shows a half-applied filter.
@@ -151,52 +102,8 @@ export function CategoryFeed({
     [videos, popular, watchedSet],
   )
 
-  function setSaved(videoId: string, saved: boolean) {
-    setSavedSet((prev) => {
-      const next = new Set(prev)
-      if (saved) next.add(videoId)
-      else next.delete(videoId)
-      return next
-    })
-  }
-
-  function toggleSaved(video: Video) {
-    const wasSaved = savedSet.has(video.videoId)
-    setSaved(video.videoId, !wasSaved)
-    startTransition(async () => {
-      try {
-        await (wasSaved ? unsaveVideo(video.videoId) : saveVideo(video))
-      } catch {
-        setSaved(video.videoId, wasSaved)
-        toast.error(
-          wasSaved ? "Could not remove the video" : "Could not save the video",
-        )
-      }
-    })
-  }
-
   if (error) {
-    if (error === "reauth_required") {
-      return (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm">
-          <p className="font-medium text-destructive">
-            YouTube access has expired
-          </p>
-          <p className="mt-1 text-muted-foreground">
-            Your YouTube connection needs to be renewed. Please sign out and
-            sign back in.
-          </p>
-          <form action={signOutAction} className="mt-3">
-            <button
-              type="submit"
-              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
-              Sign out
-            </button>
-          </form>
-        </div>
-      )
-    }
+    if (error === "reauth_required") return <ReauthNotice />
     return <p className="text-sm text-destructive">{error}</p>
   }
 
@@ -225,8 +132,6 @@ export function CategoryFeed({
     visiblePopular.length === 0 &&
     visibleShorts.length === 0 &&
     visibleLongForm.length === 0
-  const hasSectionAboveLatest =
-    visiblePopular.length > 0 || visibleShorts.length > 0
 
   const cardProps = (video: Video) => ({
     video,
@@ -302,64 +207,12 @@ export function CategoryFeed({
         )}
         {/* Stays mounted so cards can animate out when a filter hides them all. */}
         <div className={cn("space-y-6", hasNoVisibleVideos && "hidden")}>
-          {visiblePopular.length > 0 && (
-            <AnimatedItem>
-              <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                  Popular this week
-                </p>
-                <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
-                  {visiblePopular.map((video) => (
-                    <AnimatedItem key={video.videoId}>
-                      <div className="grid grid-cols-1 flex-none w-64 sm:w-72">
-                        <VideoCard {...cardProps(video)} sizes="288px" />
-                      </div>
-                    </AnimatedItem>
-                  ))}
-                </div>
-              </div>
-            </AnimatedItem>
-          )}
-
-          {visibleShorts.length > 0 && (
-            <AnimatedItem>
-              <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                  Shorts
-                </p>
-                <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
-                  {visibleShorts.map((video) => (
-                    <AnimatedItem key={video.videoId}>
-                      <div className="flex-none w-36">
-                        <ShortCard {...cardProps(video)} />
-                      </div>
-                    </AnimatedItem>
-                  ))}
-                </div>
-              </div>
-            </AnimatedItem>
-          )}
-
-          {visibleLongForm.length > 0 && (
-            <AnimatedItem>
-              <div>
-                {hasSectionAboveLatest && (
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                    Latest
-                  </p>
-                )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {visibleLongForm.map((video) => (
-                    <AnimatedItem key={video.videoId}>
-                      <div className="grid grid-cols-1">
-                        <VideoCard {...cardProps(video)} />
-                      </div>
-                    </AnimatedItem>
-                  ))}
-                </div>
-              </div>
-            </AnimatedItem>
-          )}
+          <FeedSections
+            popular={visiblePopular}
+            shorts={visibleShorts}
+            longForm={visibleLongForm}
+            cardProps={cardProps}
+          />
         </div>
 
         <VideoPlayerDialog
