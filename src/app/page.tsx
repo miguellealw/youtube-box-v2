@@ -18,6 +18,21 @@ export const viewport: Viewport = {
   themeColor: "#060911",
 }
 
+// The intro plays in order: headline, logo, description typed out, then the
+// button. Delays are in milliseconds from page load.
+const HEADLINE_DELAY = 500
+const LOGO_DELAY = 2200
+const TYPING_DELAY = 3200
+const TYPING_STEP = 12
+const description =
+  "Just the channels you chose, in feeds you set up yourself, with no recommendations to fall into."
+const ACTIONS_DELAY = TYPING_DELAY + description.length * TYPING_STEP + 400
+
+// Fills backwards only, so nothing stays applied afterwards and the button's
+// backdrop blur keeps working.
+const fadeIn =
+  "animate-in fade-in fill-mode-backwards motion-reduce:animate-none"
+
 function GoogleIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
@@ -128,29 +143,52 @@ export default async function LandingPage() {
       {/* Hero: the intro text over the full-screen gradient */}
       <section className="relative flex min-h-svh p-2 lg:min-h-[max(100svh,640px)]">
         <LandingBackground />
-        <div className="animate-in fade-in fill-mode-both delay-[1800ms] duration-[1200ms] ease-out relative flex w-full flex-col justify-end px-6 py-10 md:px-8 lg:w-[480px] lg:py-12 xl:w-[520px] xl:px-10">
-          <img src="/logo.svg" alt="" className="size-16" />
-          <p className="mt-8 text-lg font-medium text-foreground/70">
-            YouTube Box
-          </p>
+        <div className="relative flex w-full flex-col justify-end px-6 py-10 md:px-8 lg:w-[480px] lg:py-12 xl:w-[520px] xl:px-10">
+          <div
+            className={`${fadeIn} duration-[1400ms] ease-out`}
+            style={{ animationDelay: `${LOGO_DELAY}ms` }}
+          >
+            <img src="/logo.svg" alt="" className="size-16" />
+            <p className="mt-3 text-lg font-medium text-foreground/70">
+              YouTube Box
+            </p>
+          </div>
           <h1
-            className={`${headlineFont.className} mt-2 text-5xl leading-none tracking-tight text-balance sm:text-6xl`}
+            className={`${headlineFont.className} ${fadeIn} duration-[2800ms] ease-in-out mt-2 text-5xl leading-none tracking-tight text-balance sm:text-6xl`}
+            style={{ animationDelay: `${HEADLINE_DELAY}ms` }}
           >
             YouTube, without <em>the algorithm.</em>
           </h1>
           <p className="mt-5 max-w-sm text-base leading-relaxed text-foreground/75">
-            Just the channels you chose, in feeds you set up yourself, with no
-            recommendations to fall into.
+            <span className="sr-only">{description}</span>
+            <span aria-hidden="true">
+              {Array.from(description, (char, i) => (
+                <span
+                  key={i}
+                  className={`${fadeIn} duration-[300ms] ease-out`}
+                  style={{
+                    animationDelay: `${TYPING_DELAY + i * TYPING_STEP}ms`,
+                  }}
+                >
+                  {char}
+                </span>
+              ))}
+            </span>
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-2">
-            {signedIn ? <DashboardLink /> : <SignInForm />}
+          <div
+            className={`${fadeIn} duration-[1000ms] ease-out`}
+            style={{ animationDelay: `${ACTIONS_DELAY}ms` }}
+          >
+            <div className="mt-8 flex flex-wrap items-center gap-2">
+              {signedIn ? <DashboardLink /> : <SignInForm />}
+            </div>
+            {!signedIn && (
+              <p className="mt-6 flex items-center gap-1.5 text-xs text-foreground/70">
+                <Shield className="size-3.5 shrink-0" />
+                Read-only access. We never post or change your account.
+              </p>
+            )}
           </div>
-          {!signedIn && (
-            <p className="mt-6 flex items-center gap-1.5 text-xs text-foreground/70">
-              <Shield className="size-3.5 shrink-0" />
-              Read-only access. We never post or change your account.
-            </p>
-          )}
         </div>
       </section>
 
