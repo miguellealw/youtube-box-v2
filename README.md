@@ -25,37 +25,25 @@ YouTube Box connects to your Google account (read-only), pulls your subscription
 ```
 src/
   app/
-    page.tsx                          Landing page (redirects to /dashboard if signed in)
-    layout.tsx                        Root layout (theme, session, toaster)
-    (dashboard)/
-      layout.tsx                      Auth guard + sidebar with category list
-      dashboard/page.tsx              Category grid overview
-      categories/page.tsx             Category management (linked from Settings)
-      categories/[categoryId]/        Category detail + feed
-      categories/new/                 Create category form
-      subscriptions/page.tsx          Browse all YouTube subscriptions
+    page.tsx                  Landing page
+    (dashboard)/              Signed-in pages: dashboard, categories, saved,
+                              settings, subscriptions
     api/
-      auth/[...nextauth]/route.ts     NextAuth route handler
-      youtube/
-        subscriptions/route.ts        Paginated subscription list
-        feed/route.ts                 Category video feed (long-form + Shorts)
-  actions/
-    categories.ts                     CRUD for categories (Server Actions)
-    channels.ts                       Assign/remove channels to categories
-    videos.ts                         Toggle watched state
-    auth.ts                           Sign out action
-  db/
-    schema.ts                         Drizzle schema (users, accounts, sessions, categories, categoryChannels, watchedVideos, userSettings)
-    index.ts                          Database connection
-  lib/
-    youtube.ts                        YouTube Data API v3 client (subscriptions, uploads, video details)
-    tokens.ts                         OAuth token management with automatic refresh
-    cache.ts                          Redis cache helpers with TTL (subs: 6h, uploads playlist: 24h, feed: 15m)
-    concurrency.ts                    Promise.allSettled with concurrency limit
-    emoji.ts                          Auto-emoji picker for category names
-    utils.ts                          Tailwind class merge utility
-  components/                         UI components (sidebar, video cards, category forms, dialogs, etc.)
+      auth/[...nextauth]/     NextAuth route handler
+      youtube/subscriptions/  Paginated subscription list
+      youtube/feed/           Category video feed
+  actions/                    Server Actions, one file per feature
+  components/                 UI components (shadcn/ui primitives in ui/)
+  hooks/                      Client state and data loading
+  db/                         Drizzle schema and connection
+  lib/                        YouTube API client, OAuth tokens, Redis cache, helpers
+  auth.ts                     NextAuth config
+  proxy.ts                    Redirects signed-out visitors (cookie check only)
+  env.ts                      Environment variable validation
+  instrumentation.ts          Runs that validation when the server starts
 ```
+
+Tests sit next to the code they cover, as `*.test.ts`.
 
 ### How a category feed loads
 
@@ -64,8 +52,12 @@ src/
 3. The route checks the Redis cache -- if fresh (< 15 min), returns cached data
 4. On cache miss: looks up all channels in the category, fetches each channel's uploads playlist ID (cached 24h), then fetches recent videos with concurrency-limited parallel requests (max 5 at a time)
 5. Video details are enriched with duration and thumbnail aspect ratio to classify Shorts vs long-form
-6. Results are sorted by upload time, capped (50 long-form + 20 Shorts), cached, and returned
-7. Watched video IDs are fetched from the database and sent alongside so the UI can show watch state
+6. Results are sorted by upload time and capped (50 long-form, 20 Shorts), and the 12 most-viewed videos of the past week are picked out. Both lists are cached
+7. Watched and saved video IDs are read from the database and sent alongside
+
+### YouTube API quota
+
+Don't use `search.list`, which costs 100 units a call. To list a channel's videos, look up its uploads playlist with `channels.list` and read it with `playlistItems.list`, at 1 unit each.
 
 ### Auth flow
 

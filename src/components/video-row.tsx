@@ -1,7 +1,8 @@
 "use client"
 
 import Image from "next/image"
-import { formatDuration, formatViews, playInApp } from "@/components/video-card"
+import { formatDuration, formatViews } from "@/lib/format"
+import { playInApp } from "@/lib/play-in-app"
 import { ProgressBar } from "@/components/video-progress"
 import type { Video } from "@/lib/youtube"
 
