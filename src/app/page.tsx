@@ -1,8 +1,8 @@
 import { auth, signIn } from "@/auth"
-import { redirect } from "next/navigation"
+import Link from "next/link"
 import type { Viewport } from "next"
 import { Instrument_Serif } from "next/font/google"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { LandingBackground } from "@/components/landing-background"
 import { FolderOpen, Play, Eye, ArrowRight, Shield } from "lucide-react"
 
@@ -61,6 +61,23 @@ function SignInForm({ size = "lg" }: { size?: "default" | "lg" }) {
   )
 }
 
+function DashboardLink() {
+  return (
+    <Link
+      href="/dashboard"
+      className={buttonVariants({
+        variant: "ghost",
+        size: "lg",
+        className:
+          "h-11 gap-2 rounded-xl border-white/20 bg-white/10 px-4 text-foreground shadow-lg shadow-black/30 inset-shadow-sm inset-shadow-white/10 backdrop-blur-xl backdrop-saturate-150 hover:bg-white/20 dark:hover:bg-white/20",
+      })}
+    >
+      Go to dashboard
+      <ArrowRight className="animate-nudge-right" />
+    </Link>
+  )
+}
+
 const features = [
   {
     icon: FolderOpen,
@@ -104,7 +121,7 @@ const steps = [
 
 export default async function LandingPage() {
   const session = await auth()
-  if (session) redirect("/dashboard")
+  const signedIn = Boolean(session)
 
   return (
     <main className="landing dark relative flex flex-col min-h-screen overflow-hidden bg-background text-foreground">
@@ -126,12 +143,14 @@ export default async function LandingPage() {
             recommendations to fall into.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-2">
-            <SignInForm />
+            {signedIn ? <DashboardLink /> : <SignInForm />}
           </div>
-          <p className="mt-6 flex items-center gap-1.5 text-xs text-foreground/70">
-            <Shield className="size-3.5 shrink-0" />
-            Read-only access. We never post or change your account.
-          </p>
+          {!signedIn && (
+            <p className="mt-6 flex items-center gap-1.5 text-xs text-foreground/70">
+              <Shield className="size-3.5 shrink-0" />
+              Read-only access. We never post or change your account.
+            </p>
+          )}
         </div>
       </section>
 
@@ -188,18 +207,20 @@ export default async function LandingPage() {
       </section>
 
       {/* Bottom CTA */}
-      <section className="relative z-10 px-6 md:px-10 pb-24 md:pb-32">
-        <div className="mx-auto max-w-md text-center space-y-5">
-          <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
-            Ready to watch on purpose?
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Sign in with your Google account to get started. It only takes a few
-            seconds.
-          </p>
-          <SignInForm />
-        </div>
-      </section>
+      {!signedIn && (
+        <section className="relative z-10 px-6 md:px-10 pb-24 md:pb-32">
+          <div className="mx-auto max-w-md text-center space-y-5">
+            <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
+              Ready to watch on purpose?
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              Sign in with your Google account to get started. It only takes a
+              few seconds.
+            </p>
+            <SignInForm />
+          </div>
+        </section>
+      )}
 
       {/* Footer */}
       <footer className="relative z-10 mt-auto border-t border-border/60 px-6 py-6 md:px-10">

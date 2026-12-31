@@ -125,6 +125,12 @@
 @theme {
   --animate-pop: pop 300ms ease-out;
   --animate-drop-flash: drop-flash 900ms ease-out;
+  --animate-nudge-right: nudge-right 1.2s ease-in-out infinite;
+  @keyframes nudge-right {
+    50% {
+      transform: translateX(4px);
+    }
+  }
   @keyframes pop {
     40% {
       transform: scale(1.35);
